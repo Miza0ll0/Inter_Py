@@ -654,9 +654,20 @@ header h1 a:hover {
 
 .ai-card input[type="text"],
 .ai-card input[type="number"],
+.ai-card input[type="file"],
 .ai-card select,
 .ai-card textarea {
   width: 100%;
+}
+
+.ai-card input[type="file"] {
+  padding: 12px 14px;
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid #2d3748;
+  border-radius: 6px;
+  font-size: 14px;
+  font-family: inherit;
 }
 
 .ai-action-form {

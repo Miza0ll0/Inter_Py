@@ -13,6 +13,8 @@ urlpatterns = [
     path("duel/play/", views.duel_play, name="duel_play"),
     # Assistant IA
     path("ai/", ai_views.ai_home, name="ai_home"),
+    path("ai/course/upload/", ai_views.ai_course_upload, name="ai_course_upload"),
+    path("ai/course/clear/", ai_views.ai_course_clear, name="ai_course_clear"),
     path("ai/generate/", ai_views.ai_generate, name="ai_generate"),
     path("ai/generate/delete/", ai_views.ai_delete_batch, name="ai_delete_batch"),
     path("ai/chat/", ai_views.ai_chat, name="ai_chat"),

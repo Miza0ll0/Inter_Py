@@ -15,6 +15,8 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
 - **Assistant IA (Gemini)** : génération enregistrée directement en base, indices,
   explications approfondies (même pour les questions manuelles) et plans de révision.
+- **Import de cours pour l'IA** : PDF, DOCX ou texte analysés côté serveur pour
+  générer des questions directement inspirées du document.
 - **Interface responsive** : thème sombre, utilisable sur mobile.
 
 ## Stack technique
@@ -27,6 +29,7 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 | Fichiers statiques | WhiteNoise |
 | Serveur d'application | Gunicorn (WSGI) |
 | Assistant IA | Google Gemini (REST, sans SDK supplémentaire) |
+| Extraction de cours | `pypdf` pour les PDF, XML OpenXML pour les DOCX |
 | Tests | pytest + pytest-django |
 | Qualité | Ruff, pre-commit, GitHub Actions |
 | Conteneurisation | Docker + Docker Compose |
@@ -113,6 +116,8 @@ Fonctions disponibles :
 - **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
   questions sont vérifiées puis **enregistrées directement dans la base** avec
   l'origine « IA ». Case « Lancer une partie solo » pour jouer immédiatement.
+- **Générer depuis un cours** : importez un PDF, DOCX, TXT ou MD ; le texte est
+  extrait côté serveur et Gemini s'appuie sur ce contenu pour poser les questions.
 - **Supprimer la dernière génération** : bouton « Supprimer ces questions
   générées » sur la page IA ; seules les questions `source = IA` du dernier lot
   sont effacées.
@@ -123,6 +128,22 @@ Fonctions disponibles :
   importées de la base (pas seulement sur les questions générées).
 - **Tuteur de révision** : conversation courte conservée en session.
 - **Plan de révision** : programme personnalisé selon un sujet et une durée.
+
+### Générer des questions à partir d'un cours
+
+1. Sur <http://127.0.0.1:8000/ai/>, utilisez la carte « Importer un fichier de cours ».
+2. Choisissez un fichier **PDF**, **DOCX**, **TXT** ou **MD** (5 Mo maximum) et
+   cliquez sur « Analyser le cours ».
+3. Le nombre de caractères extraits s'affiche ; le cours reste actif pour la
+   session en cours. Lancez ensuite la génération : le thème peut rester vide,
+   le document sert alors de repère.
+4. Le bouton « Retirer ce cours » permet de revenir à une génération par thème.
+
+Le fichier n'est pas enregistré sur le serveur : seul un extrait texte de
+6 000 caractères maximum est conservé dans la session Django. Le cours est
+encadré par des délimiteurs et présenté à Gemini comme une donnée, jamais comme
+une consigne. Les anciens fichiers `.doc` doivent être convertis en `.docx` ou
+en `.pdf`. Les PDF protégés par un mot de passe ne sont pas acceptés.
 
 ## Zone incognito (administrateur)
 
@@ -145,8 +166,9 @@ effacées depuis cette page.
 Sécurité : la clé est lue côté serveur, envoyée dans l'en-tête
 `x-goog-api-key`, jamais dans l'URL, les logs, la base ou le HTML. Les entrées
 sont limitées en longueur, les sorties validées, et chaque session est limitée
-à `AI_RATE_LIMIT_PER_HOUR` appels par heure. Les réponses IA sont toujours
-échappées par Django avant affichage.
+à `AI_RATE_LIMIT_PER_HOUR` appels par heure. Les fichiers de cours ne sont pas
+persistés : seul leur texte, borné et désamorcé, transite par la session. Les
+réponses IA sont toujours échappées par Django avant affichage.
 
 ## Commandes utiles
 
@@ -198,6 +220,7 @@ Inter_Py/
 │   ├── services.py               # logique des parties (solo / duel)
 │   ├── ai.py                     # client Gemini + validation des réponses
 │   ├── ai_views.py               # vues de l'assistant IA
+│   ├── course_files.py           # extraction PDF/DOCX/TXT des cours
 │   ├── imports.py                # analyse CSV/JSON de la zone incognito
 │   ├── incognito_views.py        # vues privées d'import (staff uniquement)
 │   ├── constants.py              # constantes de jeu, minuteur et clés de session
@@ -219,7 +242,7 @@ Inter_Py/
 │   │   ├── ai.html               # assistant IA
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
-│   └── tests/                    # 122 tests
+│   └── tests/                    # 138 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -230,7 +253,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 122 tests (modèles, services, vues, IA, imports, incognito)
+pytest                 # 138 tests (modèles, services, vues, IA, extraction de cours, imports, incognito)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```

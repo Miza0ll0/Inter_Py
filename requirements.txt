@@ -13,3 +13,6 @@ psycopg2-binary==2.9.10
 # Fichiers statiques & configuration
 whitenoise==6.12.0
 python-dotenv==1.2.4
+
+# Extraction du texte des fichiers de cours (PDF)
+pypdf==7.2.0

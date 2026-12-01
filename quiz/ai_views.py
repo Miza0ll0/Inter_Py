@@ -3,6 +3,8 @@
 La logique Gemini est dans ``quiz.ai`` ; ici on gère uniquement les
 formulaires, la session et les redirections. Les questions générées sont
 enregistrées directement en base : aucune étape d'import n'est nécessaire.
+Les fichiers de cours sont analysés puis conservés sous forme de texte borné
+dans la session, jamais sur le disque.
 """
 
 from __future__ import annotations
@@ -11,15 +13,16 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import ai, services
+from . import ai, course_files, services
 from .constants import (
     AI_CHAT_KEY,
+    AI_COURSE_KEY,
     AI_LAST_BATCH_KEY,
     AI_PLAN_KEY,
     TIMER_DEFAULT,
     TIMER_PREFERENCE_KEY,
 )
-from .forms import AiChatForm, AiGenerateForm, AiStudyForm
+from .forms import AiChatForm, AiGenerateForm, AiStudyForm, CourseUploadForm
 from .models import Question
 
 
@@ -55,6 +58,38 @@ def _current_question(session, question_id) -> Question | None:
 
 
 @require_POST
+def ai_course_upload(request):
+    """Extrait le texte d'un cours et le garde en session pour la génération."""
+    form = CourseUploadForm(request.POST, request.FILES)
+    if not form.is_valid():
+        messages.error(request, "Choisissez un fichier PDF, DOCX, TXT ou MD (5 Mo maximum).")
+        return redirect("quiz:ai_home")
+
+    try:
+        document = course_files.extract_course(form.cleaned_data["file"])
+    except course_files.CourseFileError as exc:
+        messages.error(request, str(exc))
+        return redirect("quiz:ai_home")
+
+    request.session[AI_COURSE_KEY] = document
+    message = (
+        f"Cours « {document['name']} » analysé : {document['characters']} caractères extraits."
+    )
+    if document["truncated"]:
+        message += f" Le texte a été limité à {course_files.MAX_TEXT_CHARS} caractères."
+    messages.success(request, message)
+    return redirect("quiz:ai_home")
+
+
+@require_POST
+def ai_course_clear(request):
+    """Retire le cours courant de la session."""
+    request.session.pop(AI_COURSE_KEY, None)
+    messages.info(request, "Fichier de cours retiré.")
+    return redirect("quiz:ai_home")
+
+
+@require_POST
 def ai_generate(request):
     form = AiGenerateForm(request.POST)
     if not form.is_valid():
@@ -63,12 +98,22 @@ def ai_generate(request):
     if not _guard(request):
         return redirect("quiz:ai_home")
 
+    course = request.session.get(AI_COURSE_KEY)
+    if not isinstance(course, dict):
+        course = None
     theme = form.cleaned_data["theme"].strip()
+    if not theme and course:
+        theme = f"Cours : {str(course.get('name', ''))[:100]}".strip()
+
+    options = {}
+    if course and course.get("text"):
+        options["course_text"] = course["text"]
     try:
         payloads = ai.generate_questions(
             theme,
             form.cleaned_data["difficulty"],
             form.cleaned_data["count"],
+            **options,
         )
     except ai.AIError as exc:
         messages.error(request, str(exc))
@@ -229,7 +274,7 @@ def ai_explain(request):
 
 
 def ai_home(request):
-    """Page de l'assistant IA : génération directe, tuteur et plan de révision."""
+    """Page de l'assistant IA : import de cours, génération, tuteur et révisions."""
     history = request.session.get(AI_CHAT_KEY, [])
     return render(
         request,
@@ -238,10 +283,12 @@ def ai_home(request):
             "ai_enabled": ai.ai_enabled(),
             "model": ai.configured_model(),
             "generate_form": AiGenerateForm(),
+            "course_form": CourseUploadForm(),
             "chat_form": AiChatForm(),
             "study_form": AiStudyForm(),
             "chat_history": history,
             "study_plan": request.session.get(AI_PLAN_KEY, ""),
             "last_batch": request.session.get(AI_LAST_BATCH_KEY, {}),
+            "course_document": request.session.get(AI_COURSE_KEY, {}),
         },
     )

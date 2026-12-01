@@ -23,11 +23,43 @@
     </section>
 
     <div class="ai-grid">
+      <section class="panel ai-card ai-card-wide" id="cours">
+        <h3>Importer un fichier de cours</h3>
+        <p class="muted">
+          PDF, DOCX ou texte (TXT / MD), 5 Mo maximum. Le texte est extrait côté serveur
+          et sert de source aux questions générées ci-dessous. Le fichier n'est pas conservé.
+        </p>
+        <form method="post" action="{% url 'quiz:ai_course_upload' %}" enctype="multipart/form-data" class="stack">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="{{ course_form.file.id_for_label }}">{{ course_form.file.label }}</label>
+            {{ course_form.file }}
+            {{ course_form.file.errors }}
+          </div>
+          <button type="submit">Analyser le cours</button>
+        </form>
+
+        {% if course_document.name %}
+          <div class="ai-result">
+            <strong>Cours actif : {{ course_document.name }}</strong>
+            <p class="muted">
+              {{ course_document.characters }} caractères extraits
+              {% if course_document.truncated %} (texte tronqué){% endif %}.
+            </p>
+            <form method="post" action="{% url 'quiz:ai_course_clear' %}">
+              {% csrf_token %}
+              <button type="submit" class="button-secondary">Retirer ce cours</button>
+            </form>
+          </div>
+        {% endif %}
+      </section>
+
       <section class="panel ai-card">
         <h3>Générer des questions</h3>
         <p class="muted">
-          Choisissez un thème, même absent de la base. Les questions sont enregistrées
-          directement dans la base, sans étape d'import.
+          Choisissez un thème, même absent de la base, ou importez un cours : les
+          questions sont alors basées sur le document et enregistrées directement
+          dans la base, sans étape d'import.
         </p>
         <form method="post" action="{% url 'quiz:ai_generate' %}" class="stack">
           {% csrf_token %}

@@ -1,10 +1,12 @@
 from unittest.mock import patch
 
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from quiz.constants import (
     AI_CHAT_KEY,
+    AI_COURSE_KEY,
     AI_LAST_BATCH_KEY,
     AI_PLAN_KEY,
     SOLO_SESSION_KEY,
@@ -23,6 +25,7 @@ class AiHomeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Assistant actif")
         self.assertContains(response, "Générer des questions")
+        self.assertContains(response, "Importer un fichier de cours")
         self.assertContains(response, "enregistrées")
         self.assertNotContains(response, "Importer la sélection")
 
@@ -73,6 +76,65 @@ class AiGenerateAndViewTests(TestCase):
         state = self.client.session[SOLO_SESSION_KEY]
         self.assertEqual(state["question_ids"], [Question.objects.get().pk])
         self.assertEqual(state["timer_seconds"], 10)
+
+    def test_course_upload_is_extracted_and_stored_in_session(self):
+        upload = SimpleUploadedFile(
+            "cours.txt",
+            "La photosynthèse transforme la lumière en énergie chimique.".encode(),
+        )
+
+        response = self.client.post(
+            reverse("quiz:ai_course_upload"), {"file": upload}, follow=True
+        )
+
+        self.assertContains(response, "Cours « cours.txt » analysé")
+        document = self.client.session[AI_COURSE_KEY]
+        self.assertEqual(document["name"], "cours.txt")
+        self.assertIn("photosynthèse", document["text"])
+
+    def test_course_upload_rejects_unknown_format(self):
+        upload = SimpleUploadedFile("cours.exe", b"binaire" * 10)
+
+        response = self.client.post(
+            reverse("quiz:ai_course_upload"), {"file": upload}, follow=True
+        )
+
+        self.assertContains(response, "Format non reconnu")
+        self.assertNotIn(AI_COURSE_KEY, self.client.session)
+
+    def test_clear_course_removes_document(self):
+        session = self.client.session
+        session[AI_COURSE_KEY] = {"name": "cours.txt", "text": "Contenu du cours."}
+        session.save()
+
+        response = self.client.post(reverse("quiz:ai_course_clear"), follow=True)
+
+        self.assertContains(response, "Fichier de cours retiré")
+        self.assertNotIn(AI_COURSE_KEY, self.client.session)
+
+    def test_generate_uses_uploaded_course_when_theme_is_empty(self):
+        course_text = "La mitochondrie produit l'énergie de la cellule."
+        session = self.client.session
+        session[AI_COURSE_KEY] = {
+            "name": "cours.txt",
+            "text": course_text,
+            "characters": len(course_text),
+            "truncated": False,
+        }
+        session.save()
+
+        with patch("quiz.ai_views.ai.generate_questions", return_value=[SAMPLE_QUESTION]) as call:
+            self.client.post(
+                reverse("quiz:ai_generate"),
+                {"theme": "", "difficulty": "easy", "count": 1},
+            )
+
+        call.assert_called_once_with(
+            "Cours : cours.txt", "easy", 1, course_text=course_text
+        )
+        self.assertEqual(
+            self.client.session[AI_LAST_BATCH_KEY]["theme"], "Cours : cours.txt"
+        )
 
     @override_settings(GOOGLE_API_KEY="")
     def test_generate_is_blocked_without_key(self):

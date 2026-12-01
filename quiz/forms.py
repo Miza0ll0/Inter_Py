@@ -82,6 +82,15 @@ class AiStudyForm(forms.Form):
     minutes = forms.IntegerField(label="Durée (minutes)", min_value=15, max_value=180, initial=30)
 
 
+class CourseUploadForm(forms.Form):
+    """Fichier de cours (PDF, DOCX ou texte) utilisé comme source des questions."""
+
+    file = forms.FileField(
+        label="Fichier de cours",
+        widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.docx,.txt,.md"}),
+    )
+
+
 class QuestionForm(forms.Form):
     """Ajout manuel d'une question dans la zone administrateur."""
 

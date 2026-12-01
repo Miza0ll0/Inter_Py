@@ -23,6 +23,7 @@ AI_LAST_BATCH_KEY = "ai_last_batch"
 AI_CHAT_KEY = "ai_chat"
 AI_PLAN_KEY = "ai_study_plan"
 AI_CALLS_KEY = "ai_calls"
+AI_COURSE_KEY = "ai_course_document"
 
 
 def timer_seconds(choice: str | None) -> int | None:
