@@ -101,6 +101,10 @@ Pour l'activer :
 2. Ajoutez-la dans `.env` : `GOOGLE_API_KEY=votre-cle`.
 3. Redémarrez le serveur, puis ouvrez <http://127.0.0.1:8000/ai/>.
 
+Si Gemini répond « free tier is not available for this project », activez la
+facturation du projet dans Google AI Studio : l'interface affichera alors un
+message clair au lieu d'une erreur générique.
+
 Fonctions disponibles :
 
 - **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
@@ -187,7 +191,7 @@ Inter_Py/
 │   │   ├── duel.html
 │   │   ├── ai.html               # assistant IA
 │   │   └── partials/
-│   └── tests/                    # 78 tests
+│   └── tests/                    # 79 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -198,7 +202,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 78 tests (modèles, services, vues, commande, IA)
+pytest                 # 79 tests (modèles, services, vues, commande, IA)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```

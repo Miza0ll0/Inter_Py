@@ -134,9 +134,19 @@ def _call_gemini(
         ) as response:
             body = json.loads(response.read().decode("utf-8"))
     except HTTPError as exc:
-        # On ne journalise jamais la clé ni le corps de la requête.
+        # On ne journalise jamais la clé ni le corps de la requête envoyée.
         logger.warning("Gemini a renvoyé le statut HTTP %s", exc.code)
+        detail = ""
+        try:
+            detail = json.loads(exc.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:  # le corps d'erreur est facultatif
+            pass
         if exc.code in {401, 403}:
+            if "billing" in detail.lower() or "free tier" in detail.lower():
+                raise AIRequestError(
+                    "Le projet Gemini n'a pas accès au service : activez la facturation "
+                    "dans Google AI Studio."
+                ) from exc
             raise AIRequestError("Clé API Google invalide ou sans accès à Gemini.") from exc
         if exc.code == 429:
             raise AIRequestError(

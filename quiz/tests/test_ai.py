@@ -54,6 +54,18 @@ class GeminiClientTests(TestCase):
                 ai._call_gemini("Bonjour")
         self.assertIn("Clé API", str(ctx.exception))
 
+    def test_http_403_without_billing_gives_specific_advice(self):
+        from urllib.error import HTTPError
+
+        body = BytesIO(
+            b'{"error":{"message":"The Gemini API free tier is not available for this project."}}'
+        )
+        error = HTTPError("url", 403, "Forbidden", {}, body)
+        with patch("quiz.ai.urlrequest.urlopen", side_effect=error):
+            with self.assertRaises(ai.AIRequestError) as ctx:
+                ai._call_gemini("Bonjour")
+        self.assertIn("facturation", str(ctx.exception))
+
     @override_settings(GOOGLE_API_KEY="")
     def test_missing_key_disables_service(self):
         self.assertFalse(ai.ai_enabled())
