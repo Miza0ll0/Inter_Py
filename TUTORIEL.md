@@ -525,8 +525,9 @@ urlpatterns = [
 - `styles.css` → Thème noir/gris, responsive, animations
 
 #### **Scripts utilitaires**
-- `populate_db.py` → Ajoute les 12 questions initiales
-- `populate_db_extended.py` → Ajoute les 36 questions complètes
+- `quiz/seed_data.py` → Données des 36 questions
+- `python manage.py seed_questions` → Charge les questions (options `--update`, `--flush`)
+- `quiz/static/quiz/timer.js` → Minuteur partagé solo / duel
 
 ---
 

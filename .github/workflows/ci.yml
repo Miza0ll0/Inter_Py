@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-secret-key-with-at-least-fifty-characters-for-django-checks
+      ALLOWED_HOSTS: example.com
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (Ruff)
+        run: ruff check .
+
+      - name: Vérifier les migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Vérifier la configuration de production
+        run: python manage.py check --deploy --settings=quizsite.settings.prod
+
+      - name: Tests
+        run: pytest

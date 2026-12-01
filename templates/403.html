@@ -1,0 +1,13 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Accès refusé — Quiz interactif{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h2>Accès refusé</h2>
+    <p class="muted">Vous n'êtes pas autorisé à accéder à cette page.</p>
+    <div class="actions">
+      <a class="button-link" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
+    </div>
+  </section>
+{% endblock %}

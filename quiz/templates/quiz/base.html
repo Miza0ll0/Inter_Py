@@ -1,20 +1,38 @@
+{% load static %}
 <!doctype html>
 <html lang="fr">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quiz</title>
-    <link rel="stylesheet" href="/static/quiz/styles.css">
+    <title>{% block title %}Quiz interactif{% endblock %}</title>
+    <meta name="description" content="Quiz interactif en solo ou en duel, avec corrections et explications.">
+    <link rel="stylesheet" href="{% static 'quiz/styles.css' %}">
+    {% block extra_head %}{% endblock %}
   </head>
   <body class="theme-dark">
     <header>
-      <h1>Quiz interactif</h1>
-      <nav>
-        <a href="/">Accueil</a>
+      <h1><a href="{% url 'quiz:index' %}">Quiz interactif</a></h1>
+      <nav aria-label="Navigation principale">
+        <a href="{% url 'quiz:index' %}">Accueil</a>
       </nav>
     </header>
+
+    {% if messages %}
+      <div class="container messages" role="status">
+        {% for message in messages %}
+          <div class="message message-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <main>
       {% block content %}{% endblock %}
     </main>
+
+    <footer class="site-footer">
+      <p>Quiz interactif — Django</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
   </body>
 </html>

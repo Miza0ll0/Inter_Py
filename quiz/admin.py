@@ -1,8 +1,53 @@
 from django.contrib import admin
+
 from .models import Question
 
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ('text', 'theme', 'correct')
-    list_filter = ('theme',)
+    list_display = ("short_text", "theme", "difficulty", "correct", "is_active", "updated_at")
+    list_filter = ("theme", "difficulty", "is_active")
+    search_fields = ("text", "theme", "explanation")
+    list_editable = ("is_active",)
+    readonly_fields = ("created_at", "updated_at")
+    ordering = ("theme", "id")
+    fieldsets = (
+        (
+            "Question",
+            {
+                "fields": (
+                    "text",
+                    "theme",
+                    "difficulty",
+                    "is_active",
+                )
+            },
+        ),
+        (
+            "Propositions",
+            {
+                "fields": (
+                    "choice_a",
+                    "choice_b",
+                    "choice_c",
+                    "choice_d",
+                    "correct",
+                )
+            },
+        ),
+        (
+            "Pédagogie",
+            {"fields": ("explanation",)},
+        ),
+        (
+            "Métadonnées",
+            {
+                "fields": ("created_at", "updated_at"),
+                "classes": ("collapse",),
+            },
+        ),
+    )
+
+    @admin.display(description="Question", ordering="text")
+    def short_text(self, obj: Question) -> str:
+        return obj.text[:60]

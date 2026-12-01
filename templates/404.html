@@ -1,0 +1,13 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Page introuvable — Quiz interactif{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h2>Page introuvable</h2>
+    <p class="muted">La page demandée n'existe pas ou a été déplacée.</p>
+    <div class="actions">
+      <a class="button-link" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
+    </div>
+  </section>
+{% endblock %}

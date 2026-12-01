@@ -1,0 +1,15 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Erreur serveur — Quiz interactif{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h2>Une erreur est survenue</h2>
+    <p class="muted">
+      Le serveur n'a pas pu traiter votre demande. Réessayez dans quelques instants.
+    </p>
+    <div class="actions">
+      <a class="button-link" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
+    </div>
+  </section>
+{% endblock %}
