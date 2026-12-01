@@ -609,6 +609,31 @@ urlpatterns = [
 
 ---
 
+## 🤖 Assistant IA (Google Gemini)
+
+Le projet peut optionnellement utiliser une clé Google AI Studio :
+
+1. Copiez `.env.example` en `.env`.
+2. Ajoutez `GOOGLE_API_KEY=votre-cle`.
+3. Redémarrez le serveur et ouvrez `/ai/`.
+
+Sans clé, l'application reste utilisable et la page IA explique comment
+l'activer. La clé est uniquement lue par le serveur (`quiz/ai.py`) et n'est
+jamais envoyée au navigateur.
+
+L'assistant permet de :
+
+- générer des questions sur un thème libre, puis les vérifier avant import ;
+- demander un indice pendant une partie solo ;
+- approfondir l'explication après une réponse ;
+- discuter avec un tuteur de révision ;
+- générer un plan de révision personnalisé.
+
+Les appels sont limités par session (`AI_RATE_LIMIT_PER_HOUR`) et les réponses
+sont validées avant affichage.
+
+---
+
 ## 🎓 Conclusion
 
 Cette application utilise les concepts fondamentaux du web:

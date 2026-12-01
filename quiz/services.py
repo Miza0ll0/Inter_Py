@@ -98,6 +98,21 @@ def start_solo_round(session, theme: str = "") -> bool:
     return True
 
 
+def start_solo_round_with_ids(session, question_ids: list[int]) -> bool:
+    """Démarre une partie solo à partir d'une liste de questions déjà choisies."""
+    if not question_ids:
+        return False
+    session[SOLO_SESSION_KEY] = {
+        "question_ids": list(question_ids),
+        "index": 0,
+        "answered_index": None,
+        "score": 0,
+        "theme": "",
+        "answers": [],
+    }
+    return True
+
+
 def get_solo_state(session) -> dict[str, Any] | None:
     return session.get(SOLO_SESSION_KEY)
 

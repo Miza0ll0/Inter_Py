@@ -140,6 +140,16 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 
 # ---------------------------------------------------------------------------
+# Assistant IA (Google Gemini)
+# ---------------------------------------------------------------------------
+# La clé reste côté serveur : jamais envoyée au navigateur ni journalisée.
+GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "").strip()
+GOOGLE_AI_MODEL = os.environ.get("GOOGLE_AI_MODEL", "gemini-3.5-flash-lite")
+GOOGLE_AI_TIMEOUT = float(os.environ.get("GOOGLE_AI_TIMEOUT", "20"))
+AI_RATE_LIMIT_PER_HOUR = int(os.environ.get("AI_RATE_LIMIT_PER_HOUR", "30"))
+AI_MAX_QUESTIONS = 10
+
+# ---------------------------------------------------------------------------
 # Divers
 # ---------------------------------------------------------------------------
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

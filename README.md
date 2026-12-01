@@ -11,6 +11,7 @@ Chaque question est chronométrée et corrigée avec une explication.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
 - **Administration** : gestion des questions via Django Admin.
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
+- **Assistant IA (Gemini)** : génération de questions, indices, explications et plans de révision.
 - **Interface responsive** : thème sombre, utilisable sur mobile.
 
 ## Stack technique
@@ -22,6 +23,7 @@ Chaque question est chronométrée et corrigée avec une explication.
 | Base de données | SQLite en local, PostgreSQL en production |
 | Fichiers statiques | WhiteNoise |
 | Serveur d'application | Gunicorn (WSGI) |
+| Assistant IA | Google Gemini (REST, sans SDK supplémentaire) |
 | Tests | pytest + pytest-django |
 | Qualité | Ruff, pre-commit, GitHub Actions |
 | Conteneurisation | Docker + Docker Compose |
@@ -78,11 +80,44 @@ Les variables sont lues dans l'environnement, ou dans `.env` en local
 | `DATABASE_URL` | URL de connexion PostgreSQL | SQLite |
 | `CSRF_TRUSTED_ORIGINS` | Origines de confiance CSRF | vide |
 | `TIME_ZONE` | Fuseau horaire | `Europe/Paris` |
+| `GOOGLE_API_KEY` | Clé Google AI Studio (assistant IA) | vide (IA désactivée) |
+| `GOOGLE_AI_MODEL` | Modèle Gemini utilisé | `gemini-3.5-flash-lite` |
+| `GOOGLE_AI_TIMEOUT` | Délai maxi par requête IA | `20` secondes |
+| `AI_RATE_LIMIT_PER_HOUR` | Limite d'appels IA par session | `30` |
 | `SECURE_SSL_REDIRECT` | Redirection HTTPS | `True` en prod |
 | `SESSION_COOKIE_SECURE` / `CSRF_COOKIE_SECURE` | Cookies HTTPS uniquement | `True` en prod |
 
 En production, `SECRET_KEY` et `ALLOWED_HOSTS` sont **obligatoires** : le
 démarrage échoue explicitement s'ils manquent.
+
+## Assistant IA
+
+L'assistant est optionnel : sans `GOOGLE_API_KEY`, l'application fonctionne
+normalement et la page IA affiche simplement comment l'activer.
+
+Pour l'activer :
+
+1. Créez une clé dans [Google AI Studio](https://aistudio.google.com/api-keys).
+2. Ajoutez-la dans `.env` : `GOOGLE_API_KEY=votre-cle`.
+3. Redémarrez le serveur, puis ouvrez <http://127.0.0.1:8000/ai/>.
+
+Fonctions disponibles :
+
+- **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
+  questions sont vérifiées puis prévisualisées avant import en base ; bouton
+  « Importer et jouer » pour lancer immédiatement une partie solo.
+- **Indice pendant une partie** : bouton « Demander un indice à l'IA » sur la
+  question en cours, sans révéler la réponse.
+- **Explication approfondie** : après avoir répondu, bouton « Approfondir avec
+  l'IA » qui complète la correction affichée.
+- **Tuteur de révision** : conversation courte conservée en session.
+- **Plan de révision** : programme personnalisé selon un sujet et une durée.
+
+Sécurité : la clé est lue côté serveur, envoyée dans l'en-tête
+`x-goog-api-key`, jamais dans l'URL, les logs, la base ou le HTML. Les entrées
+sont limitées en longueur, les sorties validées, et chaque session est limitée
+à `AI_RATE_LIMIT_PER_HOUR` appels par heure. Les réponses IA sont toujours
+échappées par Django avant affichage.
 
 ## Commandes utiles
 
@@ -130,9 +165,11 @@ Inter_Py/
 │
 ├── quiz/                         # application métier
 │   ├── models.py                 # Question
-│   ├── forms.py                  # formulaires de démarrage
+│   ├── forms.py                  # formulaires de jeu et d'IA
 │   ├── services.py               # logique des parties (solo / duel)
-│   ├── constants.py              # taille de partie, durée du timer
+│   ├── ai.py                     # client Gemini + validation des réponses
+│   ├── ai_views.py               # vues de l'assistant IA
+│   ├── constants.py              # constantes de jeu et clés de session IA
 │   ├── views.py                  # vues HTTP fines
 │   ├── urls.py
 │   ├── admin.py
@@ -148,8 +185,9 @@ Inter_Py/
 │   │   ├── index.html
 │   │   ├── round.html
 │   │   ├── duel.html
+│   │   ├── ai.html               # assistant IA
 │   │   └── partials/
-│   └── tests/                    # 47 tests
+│   └── tests/                    # 78 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -160,7 +198,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 47 tests (modèles, formulaires, services, vues, commande)
+pytest                 # 78 tests (modèles, services, vues, commande, IA)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
@@ -180,8 +218,8 @@ web: gunicorn quizsite.wsgi --log-file -
 ```
 
 Variables minimales à configurer : `SECRET_KEY`, `ALLOWED_HOSTS`,
-`DATABASE_URL`, `CSRF_TRUSTED_ORIGINS`. La sonde de disponibilité est
-`/healthz/`.
+`DATABASE_URL`, `CSRF_TRUSTED_ORIGINS`. Ajoutez `GOOGLE_API_KEY` pour activer
+l'assistant IA. La sonde de disponibilité est `/healthz/`.
 
 ### Docker
 
@@ -201,7 +239,8 @@ Le service `web` exécute les migrations au démarrage et utilise PostgreSQL.
 - [ ] `collectstatic` exécuté (ou image Docker construite) ;
 - [ ] HTTPS actif et cookies sécurisés ;
 - [ ] sauvegardes de la base planifiées ;
-- [ ] `/healthz/` supervisé.
+- [ ] `/healthz/` supervisé ;
+- [ ] `GOOGLE_API_KEY` fournie comme secret d'environnement (jamais dans le dépôt).
 
 ## Améliorations proposées (roadmap)
 
@@ -214,9 +253,11 @@ Le service `web` exécute les migrations au démarrage et utilise PostgreSQL.
 5. **Mode entraînement** : révision par thème et répétition espacée.
 6. **Accessibilité** : audit WCAG, navigation clavier, contrastes.
 7. **Observabilité** : Sentry, logs structurés, métriques.
-8. **Sécurité** : limitation de débit, CSP, rotation des secrets.
+8. **Sécurité** : limitation de débit globale (par IP), CSP, rotation des secrets.
 9. **Performance** : cache Redis, index complémentaires, pagination admin.
 10. **Internationalisation** : anglais, puis autres langues.
+11. **IA avancée** : import de cours (PDF), cartes mémoire et révision espacée
+    générées par Gemini.
 
 ## Documentation
 

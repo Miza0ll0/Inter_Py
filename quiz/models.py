@@ -34,6 +34,17 @@ class Question(models.Model):
     explanation = models.TextField("explication", blank=True)
     is_active = models.BooleanField("active", default=True)
 
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Manuel"
+        AI = "ai", "IA"
+
+    source = models.CharField(
+        "origine",
+        max_length=10,
+        choices=Source.choices,
+        default=Source.MANUAL,
+    )
+
     created_at = models.DateTimeField("créée le", default=timezone.now, editable=False)
     updated_at = models.DateTimeField("modifiée le", auto_now=True)
 

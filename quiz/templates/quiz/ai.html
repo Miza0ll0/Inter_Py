@@ -1,0 +1,132 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Assistant IA — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="panel ai-intro">
+      <h2>Assistant IA ✨</h2>
+      <p class="muted">
+        Génère des questions, explique tes réponses et construit un plan de révision
+        avec Google Gemini. Modèle utilisé : <code>{{ model }}</code>.
+      </p>
+      {% if ai_enabled %}
+        <p class="ai-badge ai-badge-on">● Assistant actif</p>
+      {% else %}
+        <p class="ai-badge ai-badge-off">● Assistant non configuré</p>
+        <div class="ai-alert">
+          Pour activer l'assistant, copiez <code>GOOGLE_API_KEY=votre-cle</code> dans le
+          fichier <code>.env</code> à la racine, puis redémarrez le serveur. La clé reste
+          côté serveur et n'est jamais affichée dans le navigateur.
+        </div>
+      {% endif %}
+    </section>
+
+    <div class="ai-grid">
+      <section class="panel ai-card">
+        <h3>Générer des questions</h3>
+        <p class="muted">Choisissez un thème, même absent de la base.</p>
+        <form method="post" action="{% url 'quiz:ai_generate' %}" class="stack">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="ai-theme">{{ generate_form.theme.label }}</label>
+            {{ generate_form.theme }}
+            {{ generate_form.theme.errors }}
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="ai-difficulty">{{ generate_form.difficulty.label }}</label>
+              {{ generate_form.difficulty }}
+              {{ generate_form.difficulty.errors }}
+            </div>
+            <div class="form-group">
+              <label for="ai-count">{{ generate_form.count.label }}</label>
+              {{ generate_form.count }}
+              {{ generate_form.count.errors }}
+            </div>
+          </div>
+          <button type="submit" {% if not ai_enabled %}disabled{% endif %}>
+            Générer avec l'IA
+          </button>
+        </form>
+
+        {% if drafts %}
+          <h4>Questions proposées ({{ drafts|length }})</h4>
+          <p class="muted">Vérifie les réponses avant de les ajouter à la base.</p>
+          <form method="post" action="{% url 'quiz:ai_import' %}" class="stack">
+            {% csrf_token %}
+            {% for choice in draft_choices %}
+              <label class="draft-item">
+                <input type="checkbox" name="selected" value="{{ choice.index }}" checked>
+                <span>{{ choice.text }}</span>
+              </label>
+            {% endfor %}
+            <label class="checkbox-line">
+              {{ import_form.play_now }}
+              {{ import_form.play_now.label }}
+            </label>
+            <button type="submit">Importer la sélection</button>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="panel ai-card" id="chat">
+        <h3>Tuteur de révision</h3>
+        <p class="muted">Posez une question sur un cours, une notion ou une méthode.</p>
+
+        {% if chat_history %}
+          <div class="ai-chat" aria-live="polite">
+            {% for message in chat_history %}
+              <div class="ai-message ai-message-{{ message.role }}">
+                <strong>{% if message.role == 'user' %}Vous{% else %}IA{% endif %}</strong>
+                <div>{{ message.text|linebreaksbr }}</div>
+              </div>
+            {% endfor %}
+          </div>
+          <form method="post" action="{% url 'quiz:ai_clear_chat' %}">
+            {% csrf_token %}
+            <button type="submit" class="button-secondary">Effacer la conversation</button>
+          </form>
+        {% endif %}
+
+        <form method="post" action="{% url 'quiz:ai_chat' %}" class="stack">
+          {% csrf_token %}
+          <div class="form-group">
+            <label for="ai-message">{{ chat_form.message.label }}</label>
+            {{ chat_form.message }}
+            {{ chat_form.message.errors }}
+          </div>
+          <button type="submit" {% if not ai_enabled %}disabled{% endif %}>Envoyer</button>
+        </form>
+      </section>
+
+      <section class="panel ai-card ai-card-wide">
+        <h3>Plan de révision</h3>
+        <p class="muted">Un programme court et concret pour réviser un sujet.</p>
+        <form method="post" action="{% url 'quiz:ai_study_plan' %}" class="stack">
+          {% csrf_token %}
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="study-theme">{{ study_form.theme.label }}</label>
+              {{ study_form.theme }}
+              {{ study_form.theme.errors }}
+            </div>
+            <div class="form-group">
+              <label for="study-minutes">{{ study_form.minutes.label }}</label>
+              {{ study_form.minutes }}
+              {{ study_form.minutes.errors }}
+            </div>
+          </div>
+          <button type="submit" {% if not ai_enabled %}disabled{% endif %}>Créer mon plan</button>
+        </form>
+
+        {% if study_plan %}
+          <div class="ai-result">
+            <strong>Votre plan de révision</strong>
+            <div class="ai-text">{{ study_plan|linebreaksbr }}</div>
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

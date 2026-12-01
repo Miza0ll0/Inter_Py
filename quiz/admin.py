@@ -5,8 +5,16 @@ from .models import Question
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ("short_text", "theme", "difficulty", "correct", "is_active", "updated_at")
-    list_filter = ("theme", "difficulty", "is_active")
+    list_display = (
+        "short_text",
+        "theme",
+        "difficulty",
+        "source",
+        "correct",
+        "is_active",
+        "updated_at",
+    )
+    list_filter = ("theme", "difficulty", "source", "is_active")
     search_fields = ("text", "theme", "explanation")
     list_editable = ("is_active",)
     readonly_fields = ("created_at", "updated_at")
@@ -19,6 +27,7 @@ class QuestionAdmin(admin.ModelAdmin):
                     "text",
                     "theme",
                     "difficulty",
+                    "source",
                     "is_active",
                 )
             },

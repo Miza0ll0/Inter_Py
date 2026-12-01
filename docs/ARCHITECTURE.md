@@ -6,10 +6,14 @@
 Navigateur
    │  HTTP
    ▼
-quizsite.urls ──► quiz.views ──► quiz.services ──► quiz.models (ORM)
-   │                 │                 │
-   │                 │                 └── sélection aléatoire, calcul des scores
-   │                 └── session Django (état de la partie)
+quizsite.urls ──┬─► quiz.views ──► quiz.services ──► quiz.models (ORM)
+                │        │                 │
+                │        │                 └── sélection aléatoire, scores
+                │        └── session Django (état de la partie)
+                │
+                └─► quiz.ai_views ──► quiz.ai ──► API Gemini (HTTPS, serveur)
+                         │               │
+                         └── session ─────── brouillons, chat, plan, indice
    ▼
 templates + static (CSS / JS)
 ```
@@ -45,6 +49,23 @@ passer par WebSockets.
 Le duel suit le même principe : chaque réponse fait avancer le tour, et
 l'index n'avance qu'après la réponse du joueur 2.
 
+## Assistant IA
+
+`quiz/ai.py` encapsule l'appel à l'API Gemini : il construit le prompt, ajoute
+une instruction système, envoie la clé dans l'en-tête `x-goog-api-key` et
+valide la réponse. `quiz/ai_views.py` gère les formulaires et la session.
+
+L'assistant propose quatre flux :
+
+- génération de questions (JSON validé puis prévisualisé avant import) ;
+- indice sur la question en cours (stocké dans `solo_round.hint`) ;
+- explication approfondie après une réponse (`solo_round.feedback.ai_explanation`) ;
+- tuteur de révision et plan de révision (historique court en session).
+
+La clé API ne quitte jamais le serveur. Les entrées sont tronquées, les sorties
+validées et le nombre d'appels limité par session. Si `GOOGLE_API_KEY` est
+vide, les vues affichent un message explicite et aucune requête n'est envoyée.
+
 ## Décisions de conception
 
 - **Settings découpés** : `base.py` commun, `dev.py` permissif, `prod.py`
@@ -59,6 +80,8 @@ l'index n'avance qu'après la réponse du joueur 2.
   duel, et le HTML reste lisible.
 - **Sécurité** : CSRF sur tous les POST, cookies `HttpOnly`/`SameSite`,
   redirection HTTPS, HSTS et cookies sécurisés en production.
+- **Assistant IA isolé** : le client Gemini n'utilise que la bibliothèque
+  standard et n'est jamais exposé au navigateur.
 - **Sonde `/healthz/`** : vérifie la connexion à la base pour les orchestrateurs.
 
 ## Points d'extension
@@ -68,6 +91,7 @@ l'index n'avance qu'après la réponse du joueur 2.
 | Nouveau mode de jeu | `quiz/services.py` + vue dédiée |
 | Nouveau champ de question | `quiz/models.py` + migration + admin |
 | Nouvelle donnée de démo | `quiz/seed_data.py` |
+| Nouvelle fonction IA | `quiz/ai.py` + vue dans `quiz/ai_views.py` |
 | Nouveau thème visuel | variables CSS dans `quiz/static/quiz/styles.css` |
 | API | nouvelle app `api/` avec DRF |
 | Temps réel | Django Channels + Redis |

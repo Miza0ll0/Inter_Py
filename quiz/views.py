@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from . import services
+from . import ai, services
 from .constants import ROUND_SIZE, TIMER_SECONDS
 from .forms import StartDuelForm, StartRoundForm
 from .models import Question
@@ -90,6 +90,8 @@ def quiz_round(request):
             "total": len(question_ids),
             "feedback": feedback,
             "progress": progress,
+            "ai_enabled": ai.ai_enabled(),
+            "hint": state.get("hint"),
         },
     )
 
@@ -106,6 +108,7 @@ def quiz_round_next(request):
 
     state["index"] += 1
     state["feedback"] = None
+    state["hint"] = None
     services.save_solo_state(request.session, state)
     return redirect("quiz:quiz_round")
 

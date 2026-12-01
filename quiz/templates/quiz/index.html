@@ -59,6 +59,16 @@
       </form>
     </section>
 
+    <section class="panel ai-promo">
+      <h2>Assistant IA ✨</h2>
+      <p class="muted">
+        Générez de nouvelles questions sur le thème de votre choix, demandez un indice
+        pendant une partie, une explication après une réponse ou un plan de révision
+        personnalisé.
+      </p>
+      <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
+    </section>
+
     <div class="stats-note">
       <p>{{ timer_seconds }} secondes par question</p>
       <p>{{ round_size }} questions aléatoires par partie</p>
