@@ -25,48 +25,49 @@
     <div class="ai-grid">
       <section class="panel ai-card">
         <h3>Générer des questions</h3>
-        <p class="muted">Choisissez un thème, même absent de la base.</p>
+        <p class="muted">
+          Choisissez un thème, même absent de la base. Les questions sont enregistrées
+          directement dans la base, sans étape d'import.
+        </p>
         <form method="post" action="{% url 'quiz:ai_generate' %}" class="stack">
           {% csrf_token %}
           <div class="form-group">
-            <label for="ai-theme">{{ generate_form.theme.label }}</label>
+            <label for="{{ generate_form.theme.id_for_label }}">{{ generate_form.theme.label }}</label>
             {{ generate_form.theme }}
             {{ generate_form.theme.errors }}
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="ai-difficulty">{{ generate_form.difficulty.label }}</label>
+              <label for="{{ generate_form.difficulty.id_for_label }}">{{ generate_form.difficulty.label }}</label>
               {{ generate_form.difficulty }}
               {{ generate_form.difficulty.errors }}
             </div>
             <div class="form-group">
-              <label for="ai-count">{{ generate_form.count.label }}</label>
+              <label for="{{ generate_form.count.id_for_label }}">{{ generate_form.count.label }}</label>
               {{ generate_form.count }}
               {{ generate_form.count.errors }}
             </div>
           </div>
+          <label class="checkbox-line">
+            {{ generate_form.play_now }}
+            {{ generate_form.play_now.label }}
+          </label>
           <button type="submit" {% if not ai_enabled %}disabled{% endif %}>
-            Générer avec l'IA
+            Générer et enregistrer
           </button>
         </form>
 
-        {% if drafts %}
-          <h4>Questions proposées ({{ drafts|length }})</h4>
-          <p class="muted">Vérifie les réponses avant de les ajouter à la base.</p>
-          <form method="post" action="{% url 'quiz:ai_import' %}" class="stack">
-            {% csrf_token %}
-            {% for choice in draft_choices %}
-              <label class="draft-item">
-                <input type="checkbox" name="selected" value="{{ choice.index }}" checked>
-                <span>{{ choice.text }}</span>
-              </label>
-            {% endfor %}
-            <label class="checkbox-line">
-              {{ import_form.play_now }}
-              {{ import_form.play_now.label }}
-            </label>
-            <button type="submit">Importer la sélection</button>
-          </form>
+        {% if last_batch.count %}
+          <div class="ai-last-batch">
+            <strong>Dernière génération : {{ last_batch.count }} question(s)</strong>
+            <p class="muted">Thème : {{ last_batch.theme }}</p>
+            <form method="post" action="{% url 'quiz:ai_delete_batch' %}">
+              {% csrf_token %}
+              <button type="submit" class="button-danger">
+                Supprimer ces questions générées
+              </button>
+            </form>
+          </div>
         {% endif %}
       </section>
 
@@ -92,7 +93,7 @@
         <form method="post" action="{% url 'quiz:ai_chat' %}" class="stack">
           {% csrf_token %}
           <div class="form-group">
-            <label for="ai-message">{{ chat_form.message.label }}</label>
+            <label for="{{ chat_form.message.id_for_label }}">{{ chat_form.message.label }}</label>
             {{ chat_form.message }}
             {{ chat_form.message.errors }}
           </div>
@@ -107,12 +108,12 @@
           {% csrf_token %}
           <div class="grid-2">
             <div class="form-group">
-              <label for="study-theme">{{ study_form.theme.label }}</label>
+              <label for="{{ study_form.theme.id_for_label }}">{{ study_form.theme.label }}</label>
               {{ study_form.theme }}
               {{ study_form.theme.errors }}
             </div>
             <div class="form-group">
-              <label for="study-minutes">{{ study_form.minutes.label }}</label>
+              <label for="{{ study_form.minutes.id_for_label }}">{{ study_form.minutes.label }}</label>
               {{ study_form.minutes }}
               {{ study_form.minutes.errors }}
             </div>

@@ -1,5 +1,6 @@
 from django import forms
 
+from .constants import TIMER_CHOICES, TIMER_DEFAULT
 from .models import Question
 
 
@@ -7,6 +8,11 @@ class StartRoundForm(forms.Form):
     """Formulaire de démarrage d'une partie solo."""
 
     theme = forms.ChoiceField(label="Thème", required=False)
+    timer = forms.ChoiceField(
+        label="Chronomètre",
+        choices=TIMER_CHOICES,
+        initial=TIMER_DEFAULT,
+    )
 
     def __init__(self, *args, themes=(), **kwargs):
         super().__init__(*args, **kwargs)
@@ -44,7 +50,7 @@ class StartDuelForm(StartRoundForm):
 
 
 class AiGenerateForm(forms.Form):
-    """Demande de génération de questions à l'IA."""
+    """Demande de génération de questions directement enregistrées en base."""
 
     theme = forms.CharField(label="Thème", max_length=100, required=False)
     difficulty = forms.ChoiceField(
@@ -53,20 +59,10 @@ class AiGenerateForm(forms.Form):
         initial=Question.Difficulty.MEDIUM,
     )
     count = forms.IntegerField(label="Nombre de questions", min_value=1, max_value=10, initial=5)
-
-
-class AiImportForm(forms.Form):
-    """Sélection des questions générées à importer dans la base."""
-
-    selected = forms.MultipleChoiceField(label="Questions à importer", required=True)
-    play_now = forms.BooleanField(label="Lancer une partie solo avec ces questions", required=False)
-
-    def __init__(self, *args, drafts=(), **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["selected"].choices = [
-            (str(index), str(payload.get("text", f"Question {index + 1}"))[:120])
-            for index, payload in enumerate(drafts)
-        ]
+    play_now = forms.BooleanField(
+        label="Lancer une partie solo avec ces questions",
+        required=False,
+    )
 
 
 class AiChatForm(forms.Form):
@@ -85,3 +81,53 @@ class AiStudyForm(forms.Form):
     theme = forms.CharField(label="Sujet à réviser", max_length=100)
     minutes = forms.IntegerField(label="Durée (minutes)", min_value=15, max_value=180, initial=30)
 
+
+class QuestionForm(forms.Form):
+    """Ajout manuel d'une question dans la zone administrateur."""
+
+    text = forms.CharField(label="Énoncé", widget=forms.Textarea(attrs={"rows": 3}))
+    choice_a = forms.CharField(label="Proposition A", max_length=255)
+    choice_b = forms.CharField(label="Proposition B", max_length=255)
+    choice_c = forms.CharField(label="Proposition C", max_length=255, required=False)
+    choice_d = forms.CharField(label="Proposition D", max_length=255, required=False)
+    correct = forms.ChoiceField(label="Bonne réponse", choices=Question.CorrectChoice.choices)
+    theme = forms.CharField(label="Thème", max_length=100, required=False)
+    difficulty = forms.ChoiceField(
+        label="Difficulté",
+        choices=Question.Difficulty.choices,
+        initial=Question.Difficulty.MEDIUM,
+    )
+    explanation = forms.CharField(
+        label="Explication",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+    is_active = forms.BooleanField(label="Active", required=False, initial=True)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        correct = cleaned_data.get("correct")
+        if correct and not cleaned_data.get(f"choice_{correct}"):
+            self.add_error(
+                "correct", "La bonne réponse doit correspondre à une proposition non vide."
+            )
+        return cleaned_data
+
+
+class UploadQuestionsForm(forms.Form):
+    """Téléversement d'un fichier CSV ou JSON de questions."""
+
+    file = forms.FileField(label="Fichier CSV ou JSON")
+
+
+class DeleteQuestionsForm(forms.Form):
+    """Sélection de questions à supprimer."""
+
+    selected = forms.MultipleChoiceField(label="Questions à supprimer", required=True)
+
+    def __init__(self, *args, questions=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["selected"].choices = [
+            (str(question.pk), f"{question.theme or 'Sans thème'} — {question.text[:80]}")
+            for question in questions
+        ]

@@ -273,6 +273,37 @@ def explain_answer(question: Question, chosen: str | None) -> str:
     return _call_gemini(prompt, max_tokens=512)
 
 
+def deep_dive(question: Question, chosen: str | None, is_correct: bool = False) -> str:
+    """Approfondit la recherche de la bonne réponse, y compris pour les questions manuelles.
+
+    Contrairement à ``explain_answer``, cette fonction est pensée pour une
+    mauvaise réponse : elle reconstruit le raisonnement et donne des repères
+    de mémorisation, sans prétendre avoir consulté des sources externes.
+    """
+    labels = dict(question.choices())
+    chosen_label = labels.get(chosen or "", "aucune réponse")
+    origin = dict(Question.Source.choices).get(question.source, "base de questions")
+    verdict = "a répondu correctement" if is_correct else "s'est trompé"
+    prompt = (
+        f"Un apprenant {verdict} à une question de la base de quiz (origine : {origin}). "
+        "Approfondis la recherche de la bonne réponse de façon pédagogique.\n"
+        f"Question : {question.text}\n"
+        f"Propositions : {json.dumps(labels, ensure_ascii=False)}\n"
+        f"Bonne réponse : {labels.get(question.correct, 'inconnue')}\n"
+        f"Réponse de l'apprenant : {chosen_label}\n"
+        f"Explication déjà présente : {question.explanation or 'aucune'}\n"
+        "Réponds en français, en 6 à 10 lignes maximum, avec dans cet ordre :\n"
+        "1. pourquoi la réponse choisie est incorrecte ;\n"
+        "2. pourquoi la bonne réponse est juste ;\n"
+        "3. trois points clés à retenir ;\n"
+        "4. une astuce pour mémoriser ;\n"
+        "5. une courte question de vérification.\n"
+        "Ne fabrique pas de références ou de sources. Si le sujet est incertain, "
+        "dis-le clairement et explique comment vérifier."
+    )
+    return _call_gemini(prompt, max_tokens=900)
+
+
 def hint(question: Question) -> str:
     """Donne un indice sans révéler la bonne réponse."""
     prompt = (

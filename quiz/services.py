@@ -14,7 +14,13 @@ from uuid import uuid4
 
 from django.db.models import QuerySet
 
-from .constants import DUEL_SESSION_KEY, ROUND_SIZE, SOLO_SESSION_KEY
+from .constants import (
+    DUEL_SESSION_KEY,
+    ROUND_SIZE,
+    SOLO_SESSION_KEY,
+    TIMER_DEFAULT,
+    timer_seconds,
+)
 from .models import Question
 
 
@@ -83,7 +89,7 @@ def evaluate(question: Question, chosen: str | None) -> AnswerFeedback:
 # ---------------------------------------------------------------------------
 # Mode solo
 # ---------------------------------------------------------------------------
-def start_solo_round(session, theme: str = "") -> bool:
+def start_solo_round(session, theme: str = "", timer_choice: str = TIMER_DEFAULT) -> bool:
     ids = pick_question_ids(theme)
     if not ids:
         return False
@@ -94,11 +100,17 @@ def start_solo_round(session, theme: str = "") -> bool:
         "score": 0,
         "theme": theme,
         "answers": [],
+        "feedback": None,
+        "hint": None,
+        "timer_choice": timer_choice,
+        "timer_seconds": timer_seconds(timer_choice),
     }
     return True
 
 
-def start_solo_round_with_ids(session, question_ids: list[int]) -> bool:
+def start_solo_round_with_ids(
+    session, question_ids: list[int], timer_choice: str = TIMER_DEFAULT
+) -> bool:
     """Démarre une partie solo à partir d'une liste de questions déjà choisies."""
     if not question_ids:
         return False
@@ -109,12 +121,23 @@ def start_solo_round_with_ids(session, question_ids: list[int]) -> bool:
         "score": 0,
         "theme": "",
         "answers": [],
+        "feedback": None,
+        "hint": None,
+        "timer_choice": timer_choice,
+        "timer_seconds": timer_seconds(timer_choice),
     }
     return True
 
 
 def get_solo_state(session) -> dict[str, Any] | None:
     return session.get(SOLO_SESSION_KEY)
+
+
+def round_timer_seconds(state: dict[str, Any]) -> int | None:
+    """Durée du chrono d'une partie (``None`` si le mode sans chrono est actif)."""
+    if "timer_seconds" in state:
+        return state["timer_seconds"]
+    return timer_seconds(state.get("timer_choice", TIMER_DEFAULT))
 
 
 def save_solo_state(session, state: dict[str, Any]) -> None:
@@ -138,7 +161,9 @@ def solo_result(state: dict[str, Any]) -> RoundResult:
 # ---------------------------------------------------------------------------
 # Mode duel
 # ---------------------------------------------------------------------------
-def start_duel(session, player1: str, player2: str, theme: str = "") -> bool:
+def start_duel(
+    session, player1: str, player2: str, theme: str = "", timer_choice: str = TIMER_DEFAULT
+) -> bool:
     ids = pick_question_ids(theme)
     if not ids:
         return False
@@ -150,6 +175,8 @@ def start_duel(session, player1: str, player2: str, theme: str = "") -> bool:
         "scores": {"p1": 0, "p2": 0},
         "players": {"p1": player1, "p2": player2},
         "theme": theme,
+        "timer_choice": timer_choice,
+        "timer_seconds": timer_seconds(timer_choice),
     }
     return True
 

@@ -1,17 +1,20 @@
 # Quiz interactif — Django
 
 Application de quiz en français avec deux modes de jeu : **solo** et **duel**.
-Chaque question est chronométrée et corrigée avec une explication.
+Chaque question est corrigée et expliquée, avec un chronomètre configurable.
+L'accueil propose un menu interactif et un assistant IA pour réviser.
 
 ## Fonctionnalités
 
 - **Mode solo** : 10 questions aléatoires, correction immédiate, score final.
 - **Mode duel** : deux joueurs répondent à tour de rôle sur les mêmes questions.
-- **Minuteur** : 15 secondes par question, soumission automatique.
+- **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au lancement.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
-- **Administration** : gestion des questions via Django Admin.
+- **Accueil interactif** : cartes dépliables pour le solo, le duel et l'assistant IA.
+- **Zone incognito** : import CSV/JSON et ajout de questions réservés au personnel (`is_staff`).
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
-- **Assistant IA (Gemini)** : génération de questions, indices, explications et plans de révision.
+- **Assistant IA (Gemini)** : génération enregistrée directement en base, indices,
+  explications approfondies (même pour les questions manuelles) et plans de révision.
 - **Interface responsive** : thème sombre, utilisable sur mobile.
 
 ## Stack technique
@@ -108,14 +111,36 @@ message clair au lieu d'une erreur générique.
 Fonctions disponibles :
 
 - **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
-  questions sont vérifiées puis prévisualisées avant import en base ; bouton
-  « Importer et jouer » pour lancer immédiatement une partie solo.
+  questions sont vérifiées puis **enregistrées directement dans la base** avec
+  l'origine « IA ». Case « Lancer une partie solo » pour jouer immédiatement.
+- **Supprimer la dernière génération** : bouton « Supprimer ces questions
+  générées » sur la page IA ; seules les questions `source = IA` du dernier lot
+  sont effacées.
 - **Indice pendant une partie** : bouton « Demander un indice à l'IA » sur la
   question en cours, sans révéler la réponse.
-- **Explication approfondie** : après avoir répondu, bouton « Approfondir avec
-  l'IA » qui complète la correction affichée.
+- **Recherche approfondie** : après une mauvaise réponse, bouton « Rechercher la
+  bonne réponse avec l'IA ». Fonctionne aussi sur les questions manuelles ou
+  importées de la base (pas seulement sur les questions générées).
 - **Tuteur de révision** : conversation courte conservée en session.
 - **Plan de révision** : programme personnalisé selon un sujet et une durée.
+
+## Zone incognito (administrateur)
+
+La zone est volontairement absente de la navigation publique : ouvrez
+<http://127.0.0.1:8000/incognito/> avec un compte `is_staff` (un lien discret
+apparaît alors en bas de page). Elle permet de :
+
+- saisir une question à la main ;
+- importer un fichier CSV ou JSON (200 questions maximum, UTF-8) ;
+- supprimer les questions importées cochées ou effacer le dernier import.
+
+Les colonnes CSV acceptées (en-tête obligatoire) sont `text`, `choice_a`,
+`choice_b`, `choice_c`, `choice_d`, `correct`, `theme`, `difficulty`,
+`explanation`. Les points-virgules sont acceptés comme séparateur. Le JSON
+peut être une liste ou un objet `{"questions": [...]}`. Les questions créées
+ici portent l'origine « Import ». Les suppressions sont limitées à cette
+origine : le jeu de démonstration et les questions IA ne peuvent pas être
+effacées depuis cette page.
 
 Sécurité : la clé est lue côté serveur, envoyée dans l'en-tête
 `x-goog-api-key`, jamais dans l'URL, les logs, la base ou le HTML. Les entrées
@@ -173,7 +198,9 @@ Inter_Py/
 │   ├── services.py               # logique des parties (solo / duel)
 │   ├── ai.py                     # client Gemini + validation des réponses
 │   ├── ai_views.py               # vues de l'assistant IA
-│   ├── constants.py              # constantes de jeu et clés de session IA
+│   ├── imports.py                # analyse CSV/JSON de la zone incognito
+│   ├── incognito_views.py        # vues privées d'import (staff uniquement)
+│   ├── constants.py              # constantes de jeu, minuteur et clés de session
 │   ├── views.py                  # vues HTTP fines
 │   ├── urls.py
 │   ├── admin.py
@@ -190,8 +217,9 @@ Inter_Py/
 │   │   ├── round.html
 │   │   ├── duel.html
 │   │   ├── ai.html               # assistant IA
+│   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
-│   └── tests/                    # 79 tests
+│   └── tests/                    # 122 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -202,7 +230,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 79 tests (modèles, services, vues, commande, IA)
+pytest                 # 122 tests (modèles, services, vues, IA, imports, incognito)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```

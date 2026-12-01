@@ -20,7 +20,10 @@
     return;
   }
 
-  const duration = Number(root.dataset.duration) || 15;
+  const duration = Number(root.dataset.duration) || 0;
+  if (duration <= 0) {
+    return;
+  }
   const radius = Number(fill.getAttribute("r")) || 45;
   const circumference = 2 * Math.PI * radius;
   let remaining = duration;

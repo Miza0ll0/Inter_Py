@@ -36,6 +36,7 @@ class Question(models.Model):
 
     class Source(models.TextChoices):
         MANUAL = "manual", "Manuel"
+        IMPORT = "import", "Import"
         AI = "ai", "IA"
 
     source = models.CharField(

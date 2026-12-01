@@ -137,6 +137,23 @@ class TutorTests(TestCase):
         self.assertIn("Paris", call.call_args.args[0])
         self.assertIn("Lyon", call.call_args.args[0])
 
+    def test_deep_dive_uses_correct_and_chosen_answers(self):
+        with patch("quiz.ai._call_gemini", return_value="Recherche approfondie.") as call:
+            result = ai.deep_dive(self.question, "b", False)
+
+        prompt = call.call_args.args[0]
+        self.assertEqual(result, "Recherche approfondie.")
+        self.assertIn("Paris", prompt)
+        self.assertIn("Lyon", prompt)
+        self.assertIn("points clés", prompt)
+        self.assertIn("Manuel", prompt)
+
+    def test_deep_dive_adapts_to_correct_answer(self):
+        with patch("quiz.ai._call_gemini", return_value="Bravo.") as call:
+            ai.deep_dive(self.question, "a", True)
+
+        self.assertIn("répondu correctement", call.call_args.args[0])
+
     def test_hint_does_not_reveal_correct_choice(self):
         with patch("quiz.ai._call_gemini", return_value="Indice.") as call:
             ai.hint(self.question)

@@ -78,5 +78,7 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'quiz/timer.js' %}" defer></script>
+  {% if timer_seconds %}
+    <script src="{% static 'quiz/timer.js' %}" defer></script>
+  {% endif %}
 {% endblock %}

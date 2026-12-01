@@ -32,6 +32,9 @@
 
     <footer class="site-footer">
       <p>Quiz interactif — Django</p>
+      {% if user.is_authenticated and user.is_staff %}
+        <a class="staff-link" href="{% url 'quiz:incognito_home' %}">Zone incognito 🔒</a>
+      {% endif %}
     </footer>
 
     {% block scripts %}{% endblock %}

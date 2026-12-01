@@ -1,7 +1,12 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from quiz.constants import DUEL_SESSION_KEY, SOLO_SESSION_KEY
+from quiz.constants import (
+    DUEL_SESSION_KEY,
+    SOLO_SESSION_KEY,
+    TIMER_DEFAULT,
+    TIMER_PREFERENCE_KEY,
+)
 
 from .factories import create_question
 
@@ -17,12 +22,25 @@ class IndexViewTests(TestCase):
         self.assertContains(response, "Histoire")
         self.assertNotContains(response, "Science")
 
+    def test_index_shows_interactive_menu_and_timer_choices(self):
+        response = self.client.get(reverse("quiz:index"))
+
+        self.assertContains(response, "Mode solo")
+        self.assertContains(response, "Mode duel")
+        self.assertContains(response, "Assistant IA")
+        self.assertContains(response, "<details")
+        self.assertContains(response, "10 secondes")
+        self.assertContains(response, "30 secondes")
+        self.assertContains(response, "Sans chrono")
+
 
 class StartRoundViewTests(TestCase):
     def test_start_round_redirects_to_quiz_and_stores_state(self):
         create_question(theme="Art")
 
-        response = self.client.post(reverse("quiz:start_round"), {"theme": "Art"})
+        response = self.client.post(
+            reverse("quiz:start_round"), {"theme": "Art", "timer": TIMER_DEFAULT}
+        )
 
         self.assertRedirects(response, reverse("quiz:quiz_round"))
         state = self.client.session[SOLO_SESSION_KEY]
@@ -33,22 +51,59 @@ class StartRoundViewTests(TestCase):
         create_question(theme="Art")
 
         response = self.client.post(
-            reverse("quiz:start_round"), {"theme": "Inconnu"}, follow=True
+            reverse("quiz:start_round"),
+            {"theme": "Inconnu", "timer": TIMER_DEFAULT},
+            follow=True,
         )
 
         self.assertRedirects(response, reverse("quiz:index"))
         self.assertContains(response, "Formulaire invalide")
 
     def test_empty_database_redirects_with_error(self):
-        response = self.client.post(reverse("quiz:start_round"), {"theme": ""}, follow=True)
+        response = self.client.post(
+            reverse("quiz:start_round"), {"theme": "", "timer": TIMER_DEFAULT}, follow=True
+        )
 
         self.assertContains(response, "Aucune question disponible")
+
+    def test_timer_choice_is_stored_and_remembered(self):
+        create_question()
+
+        self.client.post(
+            reverse("quiz:start_round"), {"theme": "", "timer": "30"}
+        )
+
+        state = self.client.session[SOLO_SESSION_KEY]
+        self.assertEqual(state["timer_choice"], "30")
+        self.assertEqual(state["timer_seconds"], 30)
+        self.assertEqual(self.client.session[TIMER_PREFERENCE_KEY], "30")
+
+    def test_without_timer_the_countdown_is_disabled(self):
+        create_question()
+
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "none"})
+        response = self.client.get(reverse("quiz:quiz_round"))
+
+        self.assertIsNone(self.client.session[SOLO_SESSION_KEY]["timer_seconds"])
+        self.assertNotContains(response, "data-quiz-timer")
+        self.assertNotContains(response, "timer.js")
+
+    def test_timer_10_seconds_is_applied(self):
+        create_question()
+
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "10"})
+        response = self.client.get(reverse("quiz:quiz_round"))
+
+        self.assertContains(response, 'data-duration="10"')
+        self.assertContains(response, "timer.js")
 
 
 class SoloRoundViewTests(TestCase):
     def setUp(self):
         self.question = create_question(correct="a", explanation="Explication test")
-        self.client.post(reverse("quiz:start_round"), {"theme": ""})
+        self.client.post(
+            reverse("quiz:start_round"), {"theme": "", "timer": TIMER_DEFAULT}
+        )
 
     def test_round_displays_question(self):
         response = self.client.get(reverse("quiz:quiz_round"))
@@ -112,7 +167,12 @@ class StartDuelViewTests(TestCase):
 
         response = self.client.post(
             reverse("quiz:start_duel"),
-            {"player1": "Alice", "player2": "Bob", "theme": ""},
+            {
+                "player1": "Alice",
+                "player2": "Bob",
+                "theme": "",
+                "timer": TIMER_DEFAULT,
+            },
         )
 
         self.assertRedirects(response, reverse("quiz:duel_play"))
@@ -124,12 +184,35 @@ class StartDuelViewTests(TestCase):
 
         response = self.client.post(
             reverse("quiz:start_duel"),
-            {"player1": "Alice", "player2": "alice", "theme": ""},
+            {
+                "player1": "Alice",
+                "player2": "alice",
+                "theme": "",
+                "timer": TIMER_DEFAULT,
+            },
             follow=True,
         )
 
         self.assertContains(response, "noms différents")
         self.assertNotIn(DUEL_SESSION_KEY, self.client.session)
+
+    def test_duel_timer_is_stored(self):
+        create_question()
+
+        self.client.post(
+            reverse("quiz:start_duel"),
+            {
+                "player1": "Alice",
+                "player2": "Bob",
+                "theme": "",
+                "timer": "10",
+            },
+        )
+
+        state = self.client.session[DUEL_SESSION_KEY]
+        self.assertEqual(state["timer_seconds"], 10)
+        response = self.client.get(reverse("quiz:duel_play"))
+        self.assertContains(response, 'data-duration="10"')
 
 
 class DuelViewTests(TestCase):
@@ -138,7 +221,12 @@ class DuelViewTests(TestCase):
         create_question(text="Question 2 ?", correct="a")
         self.client.post(
             reverse("quiz:start_duel"),
-            {"player1": "Alice", "player2": "Bob", "theme": ""},
+            {
+                "player1": "Alice",
+                "player2": "Bob",
+                "theme": "",
+                "timer": TIMER_DEFAULT,
+            },
         )
 
     def post_answer(self, choice, token=None, follow=False):

@@ -3,7 +3,13 @@ from unittest.mock import patch
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from quiz.constants import AI_CHAT_KEY, AI_DRAFTS_KEY, AI_PLAN_KEY, SOLO_SESSION_KEY
+from quiz.constants import (
+    AI_CHAT_KEY,
+    AI_LAST_BATCH_KEY,
+    AI_PLAN_KEY,
+    SOLO_SESSION_KEY,
+    TIMER_PREFERENCE_KEY,
+)
 from quiz.models import Question
 
 from .test_ai import SAMPLE_QUESTION
@@ -17,6 +23,8 @@ class AiHomeTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Assistant actif")
         self.assertContains(response, "Générer des questions")
+        self.assertContains(response, "enregistrées")
+        self.assertNotContains(response, "Importer la sélection")
 
     @override_settings(GOOGLE_API_KEY="")
     def test_page_explains_missing_key(self):
@@ -28,7 +36,7 @@ class AiHomeTests(TestCase):
 
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
 class AiGenerateAndViewTests(TestCase):
-    def test_generate_stores_drafts_in_session(self):
+    def test_generate_saves_questions_directly_in_database(self):
         with patch("quiz.ai_views.ai.generate_questions", return_value=[SAMPLE_QUESTION]) as call:
             response = self.client.post(
                 reverse("quiz:ai_generate"),
@@ -36,8 +44,35 @@ class AiGenerateAndViewTests(TestCase):
             )
 
         self.assertRedirects(response, reverse("quiz:ai_home"))
-        self.assertEqual(len(self.client.session[AI_DRAFTS_KEY]), 1)
         call.assert_called_once_with("Géographie", "easy", 1)
+        question = Question.objects.get()
+        self.assertEqual(question.source, Question.Source.AI)
+        self.assertEqual(question.text, SAMPLE_QUESTION["text"])
+        batch = self.client.session[AI_LAST_BATCH_KEY]
+        self.assertEqual(batch["count"], 1)
+        self.assertEqual(batch["ids"], [question.pk])
+        self.assertEqual(batch["theme"], "Géographie")
+
+    def test_generate_can_start_a_solo_round_with_the_saved_timer(self):
+        session = self.client.session
+        session[TIMER_PREFERENCE_KEY] = "10"
+        session.save()
+
+        with patch("quiz.ai_views.ai.generate_questions", return_value=[SAMPLE_QUESTION]):
+            response = self.client.post(
+                reverse("quiz:ai_generate"),
+                {
+                    "theme": "Géographie",
+                    "difficulty": "easy",
+                    "count": 1,
+                    "play_now": "on",
+                },
+            )
+
+        self.assertRedirects(response, reverse("quiz:quiz_round"))
+        state = self.client.session[SOLO_SESSION_KEY]
+        self.assertEqual(state["question_ids"], [Question.objects.get().pk])
+        self.assertEqual(state["timer_seconds"], 10)
 
     @override_settings(GOOGLE_API_KEY="")
     def test_generate_is_blocked_without_key(self):
@@ -48,42 +83,43 @@ class AiGenerateAndViewTests(TestCase):
         )
 
         self.assertContains(response, "Assistant IA non configuré")
-        self.assertNotIn(AI_DRAFTS_KEY, self.client.session)
+        self.assertEqual(Question.objects.count(), 0)
+        self.assertNotIn(AI_LAST_BATCH_KEY, self.client.session)
 
-    def test_import_creates_question_with_ai_source(self):
-        session = self.client.session
-        session[AI_DRAFTS_KEY] = [SAMPLE_QUESTION]
-        session.save()
+    def test_invalid_form_does_not_call_gemini(self):
+        with patch("quiz.ai_views.ai.generate_questions") as call:
+            response = self.client.post(
+                reverse("quiz:ai_generate"),
+                {"theme": "Géographie", "difficulty": "easy", "count": 0},
+                follow=True,
+            )
 
-        response = self.client.post(reverse("quiz:ai_import"), {"selected": ["0"]})
+        self.assertContains(response, "Vérifiez le thème")
+        call.assert_not_called()
 
-        self.assertRedirects(response, reverse("quiz:index"))
-        question = Question.objects.get()
-        self.assertEqual(question.source, Question.Source.AI)
-        self.assertNotIn(AI_DRAFTS_KEY, self.client.session)
-
-    def test_import_can_start_a_solo_round(self):
-        session = self.client.session
-        session[AI_DRAFTS_KEY] = [SAMPLE_QUESTION]
-        session.save()
-
-        response = self.client.post(
-            reverse("quiz:ai_import"), {"selected": ["0"], "play_now": "on"}
+    def test_delete_batch_removes_only_generated_questions(self):
+        with patch("quiz.ai_views.ai.generate_questions", return_value=[SAMPLE_QUESTION]):
+            self.client.post(
+                reverse("quiz:ai_generate"),
+                {"theme": "Géographie", "difficulty": "easy", "count": 1},
+            )
+        manual = Question.objects.create(
+            text="Question manuelle ?",
+            choice_a="A",
+            choice_b="B",
+            correct="a",
         )
 
-        self.assertRedirects(response, reverse("quiz:quiz_round"))
-        state = self.client.session[SOLO_SESSION_KEY]
-        self.assertEqual(len(state["question_ids"]), 1)
+        response = self.client.post(reverse("quiz:ai_delete_batch"), follow=True)
 
-    def test_import_requires_a_selection(self):
-        session = self.client.session
-        session[AI_DRAFTS_KEY] = [SAMPLE_QUESTION]
-        session.save()
+        self.assertContains(response, "1 question(s) générée(s) supprimée(s)")
+        self.assertNotIn(AI_LAST_BATCH_KEY, self.client.session)
+        self.assertEqual(list(Question.objects.all()), [manual])
 
-        response = self.client.post(reverse("quiz:ai_import"), {}, follow=True)
+    def test_delete_batch_without_batch_is_harmless(self):
+        response = self.client.post(reverse("quiz:ai_delete_batch"), follow=True)
 
-        self.assertContains(response, "Sélectionnez au moins une question")
-        self.assertEqual(Question.objects.count(), 0)
+        self.assertContains(response, "Aucune question générée récemment")
 
 
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
@@ -129,7 +165,7 @@ class AiTutorViewTests(TestCase):
         self.assertIn(AI_PLAN_KEY, self.client.session)
 
     def test_hint_is_attached_to_current_question(self):
-        self.client.post(reverse("quiz:start_round"), {"theme": ""})
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "15"})
         with patch("quiz.ai_views.ai.hint", return_value="Pense à la géographie."):
             response = self.client.post(
                 reverse("quiz:ai_hint"),
@@ -143,7 +179,7 @@ class AiTutorViewTests(TestCase):
         )
 
     def test_hint_rejects_foreign_question(self):
-        self.client.post(reverse("quiz:start_round"), {"theme": ""})
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "15"})
         other = Question.objects.create(
             text="Autre question ?",
             choice_a="A",
@@ -156,21 +192,65 @@ class AiTutorViewTests(TestCase):
         )
 
         self.assertContains(response, "appartient pas")
-        self.assertNotIn("hint", self.client.session[SOLO_SESSION_KEY])
+        self.assertIsNone(self.client.session[SOLO_SESSION_KEY].get("hint"))
 
-    def test_explanation_is_added_after_answer(self):
-        self.client.post(reverse("quiz:start_round"), {"theme": ""})
+    def test_correct_answer_gets_a_classic_explanation(self):
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "15"})
         self.client.post(reverse("quiz:quiz_round"), {"choice": "a"})
-        with patch("quiz.ai_views.ai.explain_answer", return_value="Parce que Paris."):
+        with patch("quiz.ai_views.ai.explain_answer", return_value="Parce que Paris.") as call:
             response = self.client.post(
                 reverse("quiz:ai_explain"),
-                {"question_id": self.question.pk},
+                {"question_id": self.question.pk, "mode": "explain"},
                 follow=True,
             )
 
         self.assertContains(response, "Explication de l'IA")
+        call.assert_called_once()
         feedback = self.client.session[SOLO_SESSION_KEY]["feedback"]
-        self.assertEqual(feedback["ai_explanation"], "Parce que Paris.")
+        self.assertEqual(feedback["ai_mode"], "explain")
+
+    def test_wrong_answer_triggers_deep_dive_on_database_question(self):
+        self.client.post(reverse("quiz:start_round"), {"theme": "", "timer": "15"})
+        self.client.post(reverse("quiz:quiz_round"), {"choice": "b"})
+        with patch("quiz.ai_views.ai.deep_dive", return_value="Recherche approfondie.") as call:
+            response = self.client.post(
+                reverse("quiz:ai_explain"),
+                {"question_id": self.question.pk, "mode": "deep"},
+                follow=True,
+            )
+
+        self.assertContains(response, "Approfondissement de l'IA")
+        self.assertContains(response, "Recherche approfondie.")
+        call.assert_called_once_with(self.question, "b", False)
+        feedback = self.client.session[SOLO_SESSION_KEY]["feedback"]
+        self.assertEqual(feedback["ai_mode"], "deep")
+
+    def test_imported_question_can_be_deep_dived(self):
+        imported = Question.objects.create(
+            text="Question importée ?",
+            choice_a="A",
+            choice_b="B",
+            correct="a",
+            source=Question.Source.IMPORT,
+        )
+        session = self.client.session
+        session[SOLO_SESSION_KEY] = {
+            "question_ids": [imported.pk],
+            "index": 0,
+            "score": 0,
+            "answers": [],
+            "feedback": {"is_correct": False},
+            "timer_choice": "15",
+            "timer_seconds": 15,
+        }
+        session.save()
+
+        with patch("quiz.ai_views.ai.deep_dive", return_value="Approche importée.") as call:
+            self.client.post(
+                reverse("quiz:ai_explain"), {"question_id": imported.pk, "mode": "deep"}
+            )
+
+        call.assert_called_once_with(imported, None, False)
 
     @override_settings(AI_RATE_LIMIT_PER_HOUR=0)
     def test_rate_limit_blocks_request(self):

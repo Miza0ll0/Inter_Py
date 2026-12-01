@@ -1,11 +1,13 @@
-<div class="timer-display" data-quiz-timer data-duration="{{ timer_seconds|default:15 }}">
-  <div class="timer-circle">
-    <svg viewBox="0 0 100 100" class="timer-svg" aria-hidden="true">
-      <circle class="timer-track" cx="50" cy="50" r="45"></circle>
-      <circle class="timer-fill" cx="50" cy="50" r="45" data-timer-fill></circle>
-    </svg>
-    <div class="timer-text" aria-live="polite">
-      <span data-timer-seconds>{{ timer_seconds|default:15 }}</span>s
+{% if timer_seconds %}
+  <div class="timer-display" data-quiz-timer data-duration="{{ timer_seconds }}">
+    <div class="timer-circle">
+      <svg viewBox="0 0 100 100" class="timer-svg" aria-hidden="true">
+        <circle class="timer-track" cx="50" cy="50" r="45"></circle>
+        <circle class="timer-fill" cx="50" cy="50" r="45" data-timer-fill></circle>
+      </svg>
+      <div class="timer-text" aria-live="polite">
+        <span data-timer-seconds>{{ timer_seconds }}</span>s
+      </div>
     </div>
   </div>
-</div>
+{% endif %}

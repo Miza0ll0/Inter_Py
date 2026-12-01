@@ -1,7 +1,8 @@
 """Vues HTTP de l'assistant IA.
 
 La logique Gemini est dans ``quiz.ai`` ; ici on gère uniquement les
-formulaires, la session et les redirections.
+formulaires, la session et les redirections. Les questions générées sont
+enregistrées directement en base : aucune étape d'import n'est nécessaire.
 """
 
 from __future__ import annotations
@@ -11,8 +12,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from . import ai, services
-from .constants import AI_CHAT_KEY, AI_DRAFTS_KEY, AI_PLAN_KEY
-from .forms import AiChatForm, AiGenerateForm, AiImportForm, AiStudyForm
+from .constants import (
+    AI_CHAT_KEY,
+    AI_LAST_BATCH_KEY,
+    AI_PLAN_KEY,
+    TIMER_DEFAULT,
+    TIMER_PREFERENCE_KEY,
+)
+from .forms import AiChatForm, AiGenerateForm, AiStudyForm
 from .models import Question
 
 
@@ -34,7 +41,7 @@ def _guard(request) -> bool:
 
 
 def _current_question(session, question_id) -> Question | None:
-    """ Renvoie la question courante uniquement si elle appartient à la partie solo. """
+    """Renvoie la question courante uniquement si elle appartient à la partie solo."""
     state = services.get_solo_state(session)
     if not state:
         return None
@@ -56,9 +63,10 @@ def ai_generate(request):
     if not _guard(request):
         return redirect("quiz:ai_home")
 
+    theme = form.cleaned_data["theme"].strip()
     try:
-        drafts = ai.generate_questions(
-            form.cleaned_data["theme"],
+        payloads = ai.generate_questions(
+            theme,
             form.cleaned_data["difficulty"],
             form.cleaned_data["count"],
         )
@@ -66,36 +74,38 @@ def ai_generate(request):
         messages.error(request, str(exc))
         return redirect("quiz:ai_home")
 
-    request.session[AI_DRAFTS_KEY] = drafts
-    messages.success(request, f"{len(drafts)} question(s) générée(s). Vérifiez-les avant import.")
+    created = [
+        Question.objects.create(**{**payload, "source": Question.Source.AI})
+        for payload in payloads
+    ]
+    ids = [question.pk for question in created]
+    request.session[AI_LAST_BATCH_KEY] = {
+        "ids": ids,
+        "theme": theme or "culture générale",
+        "count": len(ids),
+    }
+    messages.success(request, f"{len(ids)} question(s) enregistrée(s) directement dans la base.")
+
+    if form.cleaned_data["play_now"]:
+        choice = request.session.get(TIMER_PREFERENCE_KEY, TIMER_DEFAULT)
+        services.start_solo_round_with_ids(request.session, ids, choice)
+        return redirect("quiz:quiz_round")
     return redirect("quiz:ai_home")
 
 
 @require_POST
-def ai_import(request):
-    drafts = request.session.get(AI_DRAFTS_KEY, [])
-    form = AiImportForm(request.POST, drafts=drafts)
-    if not form.is_valid():
-        messages.error(request, "Sélectionnez au moins une question à importer.")
-        return redirect("quiz:ai_home")
+def ai_delete_batch(request):
+    """Supprime la dernière série générée, sans passer par l'admin Django."""
+    batch = request.session.get(AI_LAST_BATCH_KEY, {})
+    ids = [int(value) for value in batch.get("ids", []) if str(value).isdigit()]
+    deleted, _ = Question.objects.filter(pk__in=ids, source=Question.Source.AI).delete()
+    request.session.pop(AI_LAST_BATCH_KEY, None)
 
-    indexes = [int(value) for value in form.cleaned_data["selected"] if value.isdigit()]
-    selected = [drafts[index] for index in indexes if 0 <= index < len(drafts)]
-    if not selected:
-        messages.error(request, "Aucune question valide à importer.")
-        return redirect("quiz:ai_home")
-
-    created_ids = [
-        Question.objects.create(**{**payload, "source": Question.Source.AI}).pk
-        for payload in selected
-    ]
-    request.session.pop(AI_DRAFTS_KEY, None)
-    messages.success(request, f"{len(created_ids)} question(s) ajoutée(s) à la base.")
-
-    if form.cleaned_data["play_now"]:
-        services.start_solo_round_with_ids(request.session, created_ids)
-        return redirect("quiz:quiz_round")
-    return redirect("quiz:index")
+    if deleted:
+        messages.success(request, f"{deleted} question(s) générée(s) supprimée(s).")
+    else:
+        messages.info(request, "Aucune question générée récemment à supprimer.")
+    return redirect("quiz:ai_home")
 
 
 @require_POST
@@ -175,6 +185,11 @@ def ai_hint(request):
 
 @require_POST
 def ai_explain(request):
+    """Explique ou approfondit la correction de la question en cours.
+
+    Pour une mauvaise réponse (y compris sur une question manuelle ou importée),
+    on utilise ``deep_dive`` qui recherche en profondeur la bonne réponse.
+    """
     state = services.get_solo_state(request.session)
     if not state or not state.get("feedback"):
         messages.error(request, "Répondez d'abord à la question pour demander une explication.")
@@ -195,20 +210,26 @@ def ai_explain(request):
         ),
         None,
     )
+    chosen = answer.get("chosen") if answer else None
+    is_correct = bool(state["feedback"].get("is_correct"))
+    mode = request.POST.get("mode", "deep" if not is_correct else "explain")
     try:
-        explanation = ai.explain_answer(question, answer.get("chosen") if answer else None)
+        if mode == "deep" or not is_correct:
+            explanation = ai.deep_dive(question, chosen, is_correct)
+        else:
+            explanation = ai.explain_answer(question, chosen)
     except ai.AIError as exc:
         messages.error(request, str(exc))
         return redirect("quiz:quiz_round")
 
     state["feedback"]["ai_explanation"] = explanation
+    state["feedback"]["ai_mode"] = "deep" if mode == "deep" or not is_correct else "explain"
     services.save_solo_state(request.session, state)
     return redirect("quiz:quiz_round")
 
 
 def ai_home(request):
-    """Page de l'assistant IA : génération, tutor et plan de révision."""
-    drafts = request.session.get(AI_DRAFTS_KEY, [])
+    """Page de l'assistant IA : génération directe, tuteur et plan de révision."""
     history = request.session.get(AI_CHAT_KEY, [])
     return render(
         request,
@@ -217,15 +238,10 @@ def ai_home(request):
             "ai_enabled": ai.ai_enabled(),
             "model": ai.configured_model(),
             "generate_form": AiGenerateForm(),
-            "import_form": AiImportForm(drafts=drafts),
             "chat_form": AiChatForm(),
             "study_form": AiStudyForm(),
-            "drafts": drafts,
-            "draft_choices": [
-                {"index": index, "text": str(payload.get("text", ""))[:120]}
-                for index, payload in enumerate(drafts)
-            ],
             "chat_history": history,
             "study_plan": request.session.get(AI_PLAN_KEY, ""),
+            "last_batch": request.session.get(AI_LAST_BATCH_KEY, {}),
         },
     )

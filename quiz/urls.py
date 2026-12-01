@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import ai_views, views
+from . import ai_views, incognito_views, views
 
 app_name = "quiz"
 
@@ -14,10 +14,20 @@ urlpatterns = [
     # Assistant IA
     path("ai/", ai_views.ai_home, name="ai_home"),
     path("ai/generate/", ai_views.ai_generate, name="ai_generate"),
-    path("ai/import/", ai_views.ai_import, name="ai_import"),
+    path("ai/generate/delete/", ai_views.ai_delete_batch, name="ai_delete_batch"),
     path("ai/chat/", ai_views.ai_chat, name="ai_chat"),
     path("ai/chat/clear/", ai_views.ai_clear_chat, name="ai_clear_chat"),
     path("ai/study-plan/", ai_views.ai_study_plan, name="ai_study_plan"),
     path("ai/hint/", ai_views.ai_hint, name="ai_hint"),
     path("ai/explain/", ai_views.ai_explain, name="ai_explain"),
+    # Zone administrateur « incognito » (les vues exigent is_staff).
+    path("incognito/", incognito_views.incognito_home, name="incognito_home"),
+    path("incognito/add/", incognito_views.incognito_add, name="incognito_add"),
+    path("incognito/upload/", incognito_views.incognito_upload, name="incognito_upload"),
+    path("incognito/delete/", incognito_views.incognito_delete, name="incognito_delete"),
+    path(
+        "incognito/delete-upload/",
+        incognito_views.incognito_delete_upload,
+        name="incognito_delete_upload",
+    ),
 ]

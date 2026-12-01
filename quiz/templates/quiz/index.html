@@ -4,73 +4,111 @@
 
 {% block content %}
   <div class="container">
-    <section class="panel">
-      <h2>Mode solo</h2>
-      <p class="muted">
-        Testez vos connaissances avec {{ round_size }} questions aléatoires.
-        Chaque réponse est corrigée et expliquée.
-      </p>
-
-      <form method="post" action="{% url 'quiz:start_round' %}" class="stack">
-        {% csrf_token %}
-        <div class="form-group">
-          <label for="solo-theme">Choisir un thème (optionnel)</label>
-          <select id="solo-theme" name="theme">
-            <option value="">Tous les thèmes</option>
-            {% for theme in themes %}
-              <option value="{{ theme }}">{{ theme }}</option>
-            {% endfor %}
-          </select>
-        </div>
-        <button type="submit" class="button-block">Démarrer le quiz solo</button>
-      </form>
+    <section class="menu-intro">
+      <p class="eyebrow">Choisissez votre mode</p>
+      <h2>À vous de jouer !</h2>
+      <p class="muted">Ouvrez une carte, règle vos options, puis lancez la partie.</p>
     </section>
 
-    <section class="panel">
-      <h2>Mode duel</h2>
-      <p class="muted">
-        Affrontez un adversaire sur les mêmes questions. Les joueurs répondent
-        chacun leur tour, le meilleur score gagne.
-      </p>
-
-      <form method="post" action="{% url 'quiz:start_duel' %}" class="stack">
-        {% csrf_token %}
-        <div class="grid-2">
-          <div class="form-group">
-            <label for="duel-player1">Joueur 1</label>
-            <input id="duel-player1" type="text" name="player1" placeholder="Votre nom" value="Joueur 1" maxlength="30">
-          </div>
-          <div class="form-group">
-            <label for="duel-player2">Joueur 2</label>
-            <input id="duel-player2" type="text" name="player2" placeholder="Adversaire" value="Joueur 2" maxlength="30">
-          </div>
+    <div class="menu-grid">
+      <details class="menu-card" name="quiz-menu" open>
+        <summary>
+          <span class="menu-icon" aria-hidden="true">🎯</span>
+          <span class="menu-title">
+            <strong>Mode solo</strong>
+            <small> {{ round_size }} questions, correction immédiate</small>
+          </span>
+          <span class="menu-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="menu-card-body">
+          <form method="post" action="{% url 'quiz:start_round' %}" class="stack">
+            {% csrf_token %}
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="{{ solo_form.theme.id_for_label }}">Thème</label>
+                {{ solo_form.theme }}
+                {{ solo_form.theme.errors }}
+              </div>
+              <div class="form-group">
+                <label for="{{ solo_form.timer.id_for_label }}">Chronomètre</label>
+                {{ solo_form.timer }}
+                {{ solo_form.timer.errors }}
+              </div>
+            </div>
+            <button type="submit" class="button-block">Démarrer le quiz solo</button>
+          </form>
         </div>
+      </details>
 
-        <div class="form-group">
-          <label for="duel-theme">Thème (optionnel)</label>
-          <select id="duel-theme" name="theme">
-            <option value="">Tous les thèmes</option>
-            {% for theme in themes %}
-              <option value="{{ theme }}">{{ theme }}</option>
-            {% endfor %}
-          </select>
+      <details class="menu-card" name="quiz-menu">
+        <summary>
+          <span class="menu-icon" aria-hidden="true">⚔️</span>
+          <span class="menu-title">
+            <strong>Mode duel</strong>
+            <small>Deux joueurs, un même plateau</small>
+          </span>
+          <span class="menu-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="menu-card-body">
+          <form method="post" action="{% url 'quiz:start_duel' %}" class="stack">
+            {% csrf_token %}
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="{{ duel_form.player1.id_for_label }}">Joueur 1</label>
+                {{ duel_form.player1 }}
+                {{ duel_form.player1.errors }}
+              </div>
+              <div class="form-group">
+                <label for="{{ duel_form.player2.id_for_label }}">Joueur 2</label>
+                {{ duel_form.player2 }}
+                {{ duel_form.player2.errors }}
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="{{ duel_form.theme.id_for_label }}">Thème</label>
+                {{ duel_form.theme }}
+                {{ duel_form.theme.errors }}
+              </div>
+              <div class="form-group">
+                <label for="{{ duel_form.timer.id_for_label }}">Chronomètre</label>
+                {{ duel_form.timer }}
+                {{ duel_form.timer.errors }}
+              </div>
+            </div>
+            <button type="submit" class="button-block">Démarrer le duel</button>
+          </form>
         </div>
-        <button type="submit" class="button-block">Démarrer le duel</button>
-      </form>
-    </section>
+      </details>
 
-    <section class="panel ai-promo">
-      <h2>Assistant IA ✨</h2>
-      <p class="muted">
-        Générez de nouvelles questions sur le thème de votre choix, demandez un indice
-        pendant une partie, une explication après une réponse ou un plan de révision
-        personnalisé.
-      </p>
-      <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
-    </section>
+      <details class="menu-card menu-card-ai" name="quiz-menu">
+        <summary>
+          <span class="menu-icon" aria-hidden="true">✨</span>
+          <span class="menu-title">
+            <strong>Assistant IA</strong>
+            <small>Questions, indices, explications et révisions</small>
+          </span>
+          <span class="menu-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="menu-card-body">
+          <p class="muted">
+            Générez de nouvelles questions directement dans la base, demandez un indice
+            pendant une partie, approfondissez une mauvaise réponse ou construisez un
+            plan de révision personnalisé.
+          </p>
+          <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
+        </div>
+      </details>
+    </div>
 
     <div class="stats-note">
-      <p>{{ timer_seconds }} secondes par question</p>
+      <p>
+        {% if timer_seconds %}
+          Chrono : {{ timer_seconds }} secondes par question
+        {% else %}
+          Mode sans chrono activé
+        {% endif %}
+      </p>
       <p>{{ round_size }} questions aléatoires par partie</p>
       <p>{{ themes|length }} thème{{ themes|length|pluralize }} disponible{{ themes|length|pluralize }}</p>
     </div>

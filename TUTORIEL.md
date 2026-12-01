@@ -623,14 +623,25 @@ jamais envoyée au navigateur.
 
 L'assistant permet de :
 
-- générer des questions sur un thème libre, puis les vérifier avant import ;
+- générer des questions sur un thème libre : elles sont validées puis enregistrées
+  directement dans la base (origine « IA »), sans étape d'import ;
+- supprimer le dernier lot généré depuis la page IA ;
 - demander un indice pendant une partie solo ;
-- approfondir l'explication après une réponse ;
+- approfondir la recherche de la bonne réponse après une erreur, même sur une
+  question manuelle ou importée ;
 - discuter avec un tuteur de révision ;
 - générer un plan de révision personnalisé.
 
 Les appels sont limités par session (`AI_RATE_LIMIT_PER_HOUR`) et les réponses
 sont validées avant affichage.
+
+Au lancement d'une partie, le menu de l'accueil propose 10 s, 15 s, 30 s ou
+« sans chrono ». Le choix est validé côté serveur et mémorisé pour les parties
+lancées depuis l'IA.
+
+La zone « incognito » (`/incognito/`) est cachée de la navigation publique et
+réservée aux comptes `is_staff` : elle permet d'ajouter ou d'importer des
+questions (CSV/JSON) et de supprimer les questions importées.
 
 ---
 

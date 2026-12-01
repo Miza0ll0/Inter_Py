@@ -62,6 +62,40 @@ class SoloRoundServiceTests(TestCase):
         self.assertEqual(result.total, 4)
         self.assertEqual(result.percentage, 75.0)
 
+    def test_timer_choice_is_converted_to_seconds(self):
+        create_question()
+        session = {}
+
+        services.start_solo_round(session, "", "30")
+
+        state = session[SOLO_SESSION_KEY]
+        self.assertEqual(state["timer_choice"], "30")
+        self.assertEqual(state["timer_seconds"], 30)
+        self.assertEqual(services.round_timer_seconds(state), 30)
+
+    def test_none_timer_disables_countdown(self):
+        create_question()
+        session = {}
+
+        services.start_solo_round(session, "", "none")
+
+        self.assertIsNone(session[SOLO_SESSION_KEY]["timer_seconds"])
+        self.assertIsNone(services.round_timer_seconds(session[SOLO_SESSION_KEY]))
+
+    def test_round_timer_seconds_falls_back_for_old_sessions(self):
+        self.assertEqual(services.round_timer_seconds({}), 15)
+        self.assertEqual(services.round_timer_seconds({"timer_choice": "10"}), 10)
+
+    def test_solo_round_with_ids_keeps_timer(self):
+        session = {}
+
+        services.start_solo_round_with_ids(session, [1, 2], "10")
+
+        self.assertEqual(session[SOLO_SESSION_KEY]["timer_seconds"], 10)
+        self.assertEqual(
+            session[SOLO_SESSION_KEY]["question_ids"], [1, 2]
+        )
+
 
 class DuelServiceTests(TestCase):
     def test_start_duel_initialises_players_and_scores(self):

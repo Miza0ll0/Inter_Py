@@ -3,21 +3,50 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from . import ai, services
-from .constants import ROUND_SIZE, TIMER_SECONDS
+from .constants import (
+    ROUND_SIZE,
+    TIMER_CHOICES,
+    TIMER_DEFAULT,
+    TIMER_PREFERENCE_KEY,
+    timer_seconds,
+)
 from .forms import StartDuelForm, StartRoundForm
 from .models import Question
 
 
-def _base_context() -> dict:
-    return {"round_size": ROUND_SIZE, "timer_seconds": TIMER_SECONDS}
+def _base_context(timer_choice: str = TIMER_DEFAULT) -> dict:
+    """Contexte commun aux pages de jeu et d'accueil."""
+    choice = timer_choice if timer_choice in dict(TIMER_CHOICES) else TIMER_DEFAULT
+    return {
+        "round_size": ROUND_SIZE,
+        "timer_choice": choice,
+        "timer_seconds": timer_seconds(choice),
+        "timer_choices": TIMER_CHOICES,
+    }
+
+
+def _round_context(state: dict, **extra) -> dict:
+    return {**_base_context(state.get("timer_choice", TIMER_DEFAULT)), **extra}
+
+
+def _remember_timer(request, choice: str) -> None:
+    """Mémorise le chrono choisi pour les parties lancées depuis l'IA."""
+    request.session[TIMER_PREFERENCE_KEY] = choice
 
 
 @require_GET
 def index(request):
+    preference = request.session.get(TIMER_PREFERENCE_KEY, TIMER_DEFAULT)
+    themes = services.available_themes()
     return render(
         request,
         "quiz/index.html",
-        {**_base_context(), "themes": services.available_themes()},
+        {
+            **_base_context(preference),
+            "themes": themes,
+            "solo_form": StartRoundForm(themes=themes, initial={"timer": preference}),
+            "duel_form": StartDuelForm(themes=themes, initial={"timer": preference}),
+        },
     )
 
 
@@ -25,13 +54,15 @@ def index(request):
 def start_round(request):
     form = StartRoundForm(request.POST, themes=services.available_themes())
     if not form.is_valid():
-        messages.error(request, "Formulaire invalide. Vérifiez le thème sélectionné.")
+        messages.error(request, "Formulaire invalide. Vérifiez le thème et le chronomètre.")
         return redirect("quiz:index")
 
-    if not services.start_solo_round(request.session, form.cleaned_data["theme"]):
+    choice = form.cleaned_data["timer"]
+    if not services.start_solo_round(request.session, form.cleaned_data["theme"], choice):
         messages.error(request, "Aucune question disponible pour ce thème.")
         return redirect("quiz:index")
 
+    _remember_timer(request, choice)
     return redirect("quiz:quiz_round")
 
 
@@ -47,7 +78,11 @@ def quiz_round(request):
     if index >= len(question_ids):
         result = services.solo_result(state)
         services.clear_solo_state(request.session)
-        return render(request, "quiz/round.html", {"finished": True, "result": result})
+        return render(
+            request,
+            "quiz/round.html",
+            _round_context(state, finished=True, result=result),
+        )
 
     question = get_object_or_404(Question, pk=question_ids[index])
     progress = round((index + 1) * 100 / len(question_ids), 1)
@@ -84,15 +119,16 @@ def quiz_round(request):
     return render(
         request,
         "quiz/round.html",
-        {
-            "question": question,
-            "index": index + 1,
-            "total": len(question_ids),
-            "feedback": feedback,
-            "progress": progress,
-            "ai_enabled": ai.ai_enabled(),
-            "hint": state.get("hint"),
-        },
+        _round_context(
+            state,
+            question=question,
+            index=index + 1,
+            total=len(question_ids),
+            feedback=feedback,
+            progress=progress,
+            ai_enabled=ai.ai_enabled(),
+            hint=state.get("hint"),
+        ),
     )
 
 
@@ -121,15 +157,18 @@ def start_duel(request):
         messages.error(request, first_error)
         return redirect("quiz:index")
 
+    choice = form.cleaned_data["timer"]
     if not services.start_duel(
         request.session,
         form.cleaned_data["player1"],
         form.cleaned_data["player2"],
         form.cleaned_data["theme"],
+        choice,
     ):
         messages.error(request, "Aucune question disponible pour ce thème.")
         return redirect("quiz:index")
 
+    _remember_timer(request, choice)
     return redirect("quiz:duel_play")
 
 
@@ -149,7 +188,7 @@ def duel_play(request):
         return render(
             request,
             "quiz/duel.html",
-            {"finished": True, "result": result, "players": players},
+            _round_context(state, finished=True, result=result, players=players),
         )
 
     question = get_object_or_404(Question, pk=question_ids[index])
@@ -175,16 +214,16 @@ def duel_play(request):
     return render(
         request,
         "quiz/duel.html",
-        {
-            "question": question,
-            "index": index + 1,
-            "total": len(question_ids),
-            "turn": turn,
-            "current_player": players[turn],
-            "players": players,
-            "scores": state["scores"],
-            "turn_token": state["turn_token"],
-            "progress": round((index + 1) * 100 / len(question_ids), 1),
-            **_base_context(),
-        },
+        _round_context(
+            state,
+            question=question,
+            index=index + 1,
+            total=len(question_ids),
+            turn=turn,
+            current_player=players[turn],
+            players=players,
+            scores=state["scores"],
+            turn_token=state["turn_token"],
+            progress=round((index + 1) * 100 / len(question_ids), 1),
+        ),
     )

@@ -39,13 +39,22 @@
       {% if ai_enabled %}
         {% if feedback.ai_explanation %}
           <div class="explanation ai-explanation">
-            <strong>Explication de l'IA :</strong><br>{{ feedback.ai_explanation|linebreaksbr }}
+            <strong>
+              {% if feedback.ai_mode == 'deep' %}Approfondissement de l'IA{% else %}Explication de l'IA{% endif %} :
+            </strong><br>{{ feedback.ai_explanation|linebreaksbr }}
           </div>
         {% else %}
           <form method="post" action="{% url 'quiz:ai_explain' %}" class="ai-action-form">
             {% csrf_token %}
             <input type="hidden" name="question_id" value="{{ question.id }}">
-            <button type="submit" class="button-secondary">Approfondir avec l'IA</button>
+            <input type="hidden" name="mode" value="{% if feedback.is_correct %}explain{% else %}deep{% endif %}">
+            <button type="submit" class="button-secondary">
+              {% if feedback.is_correct %}
+                Approfondir avec l'IA
+              {% else %}
+                Rechercher la bonne réponse avec l'IA
+              {% endif %}
+            </button>
           </form>
         {% endif %}
       {% endif %}
@@ -94,5 +103,7 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'quiz/timer.js' %}" defer></script>
+  {% if timer_seconds %}
+    <script src="{% static 'quiz/timer.js' %}" defer></script>
+  {% endif %}
 {% endblock %}

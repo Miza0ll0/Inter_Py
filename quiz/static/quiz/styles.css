@@ -771,3 +771,204 @@ header h1 a:hover {
     grid-column: auto;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Menu interactif de l'accueil
+   -------------------------------------------------------------------------- */
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.staff-link {
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.staff-link:hover {
+  color: var(--accent);
+}
+
+.menu-intro {
+  margin: 40px auto 8px;
+  max-width: 900px;
+}
+
+.menu-intro h2 {
+  margin-bottom: 4px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  max-width: 900px;
+  margin: 24px auto;
+  align-items: start;
+}
+
+.menu-card {
+  background: var(--panel);
+  border: 1px solid #232a33;
+  border-radius: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.menu-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.menu-card[open] {
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.menu-card > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.menu-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-card > summary:hover {
+  background: rgba(108, 122, 137, 0.1);
+}
+
+.menu-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(108, 122, 137, 0.16);
+  font-size: 22px;
+}
+
+.menu-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.menu-title strong {
+  color: var(--text);
+  font-size: 16px;
+}
+
+.menu-title small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.menu-chevron {
+  color: var(--accent);
+  font-size: 24px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+
+.menu-card[open] .menu-chevron {
+  transform: rotate(90deg);
+}
+
+.menu-card-body {
+  padding: 0 20px 22px;
+  border-top: 1px solid #232a33;
+}
+
+.menu-card-body .stack {
+  padding-top: 20px;
+}
+
+.menu-card-ai[open] {
+  border-color: var(--success);
+}
+
+/* --------------------------------------------------------------------------
+   Gestion des lots générés / importés et zone incognito
+   -------------------------------------------------------------------------- */
+.ai-last-batch {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid #2d3748;
+  border-radius: 6px;
+  background: rgba(108, 122, 137, 0.12);
+  font-size: 14px;
+}
+
+.ai-last-batch p {
+  margin: 4px 0 12px;
+}
+
+.button-danger {
+  background: transparent;
+  border: 1px solid var(--error);
+  color: var(--error);
+}
+
+.button-danger:hover {
+  background: rgba(255, 102, 102, 0.12);
+}
+
+.incognito-intro {
+  margin-top: 32px;
+}
+
+.incognito-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.incognito-grid .ai-card {
+  margin: 0;
+}
+
+.incognito-list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.incognito-list .draft-item span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.incognito-list code {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+@media (max-width: 780px) {
+  .incognito-grid {
+    grid-template-columns: 1fr;
+  }
+}
