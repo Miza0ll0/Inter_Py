@@ -1,0 +1,54 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Créer un compte — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="panel auth-panel">
+      <h2>Créer un compte</h2>
+      <p class="muted">
+        Chaque compte possède son propre historique : les questions générées avec
+        l'assistant IA ne sont visibles que par leur créateur et par le personnel.
+      </p>
+
+      {% if form.non_field_errors %}
+        <div class="ai-alert" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <form method="post" class="stack auth-form">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+          {{ form.username }}
+          {{ form.username.errors }}
+          {% if form.username.help_text %}
+            <small class="muted">{{ form.username.help_text }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
+          {{ form.password1 }}
+          {{ form.password1.errors }}
+          {% if form.password1.help_text %}
+            <small class="muted">{{ form.password1.help_text|safe }}</small>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
+          {{ form.password2 }}
+          {{ form.password2.errors }}
+        </div>
+
+        <button type="submit" class="button-block">Créer mon compte</button>
+      </form>
+
+      <p class="auth-switch">
+        Déjà inscrit ?
+        <a href="{% url 'quiz:login' %}">Se connecter</a>
+      </p>
+    </section>
+  </div>
+{% endblock %}

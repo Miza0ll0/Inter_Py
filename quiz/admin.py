@@ -10,11 +10,12 @@ class QuestionAdmin(admin.ModelAdmin):
         "theme",
         "difficulty",
         "source",
+        "created_by",
         "correct",
         "is_active",
         "updated_at",
     )
-    list_filter = ("theme", "difficulty", "source", "is_active")
+    list_filter = ("theme", "difficulty", "source", "created_by", "is_active")
     search_fields = ("text", "theme", "explanation")
     list_editable = ("is_active",)
     readonly_fields = ("created_at", "updated_at")
@@ -28,6 +29,7 @@ class QuestionAdmin(admin.ModelAdmin):
                     "theme",
                     "difficulty",
                     "source",
+                    "created_by",
                     "is_active",
                 )
             },

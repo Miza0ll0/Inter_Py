@@ -640,6 +640,15 @@ Au lancement d'une partie, le menu de l'accueil propose 10 s, 15 s, 30 s ou
 « sans chrono ». Le choix est validé côté serveur et mémorisé pour les parties
 lancées depuis l'IA.
 
+### Comptes et historique IA privé
+
+L'inscription (`/inscription/`) et la connexion (`/connexion/`) utilisent
+l'authentification Django. Les pages de l'assistant IA exigent une connexion :
+chaque question générée est rattachée à son créateur (`Question.created_by`) et
+apparaît dans **Mon historique** (`/ai/history/`). Les autres joueurs ne voient
+que le contenu public et leurs propres questions IA. Les comptes `is_staff`
+voient tout et gardent l'accès à l'admin Django.
+
 La zone « incognito » (`/incognito/`) est cachée de la navigation publique et
 réservée aux comptes `is_staff` : elle permet d'ajouter ou d'importer des
 questions (CSV/JSON) et de supprimer les questions importées.

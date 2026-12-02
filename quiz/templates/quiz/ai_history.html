@@ -1,0 +1,63 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Mon historique IA — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="panel ai-intro">
+      <h2>{% if is_global %}Historique IA global{% else %}Mon historique IA{% endif %}</h2>
+      <p class="muted">
+        {% if is_global %}
+          Vous êtes membre du personnel : toutes les questions générées par les
+          comptes sont affichées ici.
+        {% else %}
+          Retrouvez ici les questions et les thèmes que vous avez générés avec
+          l'assistant IA. Ce contenu n'est pas visible par les autres joueurs.
+        {% endif %}
+      </p>
+      <p class="ai-badge ai-badge-on">{{ total }} question{{ total|pluralize }} enregistrée{{ total|pluralize }}</p>
+      <a class="button-link" href="{% url 'quiz:ai_home' %}">Retour à l'assistant IA</a>
+    </section>
+
+    {% if themes %}
+      <section class="panel ai-card-wide">
+        <h3>Mes thèmes</h3>
+        <ul class="history-themes">
+          {% for theme in themes %}
+            <li>
+              <strong>{{ theme.theme|default:"culture générale" }}</strong>
+              <span class="muted">{{ theme.count }} question{{ theme.count|pluralize }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="panel ai-card-wide">
+        <h3>Dernières questions</h3>
+        <ul class="history-questions">
+          {% for question in questions %}
+            <li>
+              <p>{{ question.text }}</p>
+              <p class="muted">
+                {{ question.theme|default:"culture générale" }} ·
+                {{ question.get_difficulty_display }}
+                {% if is_global %}
+                  · {% if question.created_by %}{{ question.created_by.username }}{% else %}compte supprimé{% endif %}
+                {% endif %}
+                · {{ question.created_at|date:"d/m/Y H:i" }}
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% else %}
+      <section class="panel">
+        <p class="muted">
+          Aucune question IA pour le moment. Ouvrez l'assistant pour générer
+          votre premier thème.
+        </p>
+        <a class="button-link" href="{% url 'quiz:ai_home' %}">Générer des questions</a>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

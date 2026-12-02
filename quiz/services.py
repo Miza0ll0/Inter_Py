@@ -12,7 +12,7 @@ from random import sample
 from typing import Any
 from uuid import uuid4
 
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet
 
 from .constants import (
     DUEL_SESSION_KEY,
@@ -51,10 +51,36 @@ class DuelResult:
 # ---------------------------------------------------------------------------
 # Sélection des questions
 # ---------------------------------------------------------------------------
-def available_themes() -> list[str]:
-    """Liste triée des thèmes ayant au moins une question active."""
+def visible_questions(user=None) -> QuerySet[Question]:
+    """Questions visibles : contenu public + questions IA de l'utilisateur.
+
+    Le personnel voit tout. Les questions IA orphelines (anciennes données sans
+    propriétaire) restent réservées au personnel pour éviter une fuite entre
+    comptes.
+    """
+    queryset = Question.objects.filter(is_active=True)
+    if user is not None and getattr(user, "is_authenticated", False):
+        if getattr(user, "is_staff", False):
+            return queryset
+        return queryset.filter(
+            Q(
+                created_by__isnull=True,
+                source__in=(Question.Source.MANUAL, Question.Source.IMPORT),
+            )
+            | Q(created_by=user)
+        )
+    return queryset.filter(
+        Q(
+            created_by__isnull=True,
+            source__in=(Question.Source.MANUAL, Question.Source.IMPORT),
+        )
+    )
+
+
+def available_themes(user=None) -> list[str]:
+    """Liste triée des thèmes visibles par l'utilisateur."""
     return list(
-        Question.objects.filter(is_active=True)
+        visible_questions(user)
         .exclude(theme="")
         .order_by("theme")
         .values_list("theme", flat=True)
@@ -62,16 +88,18 @@ def available_themes() -> list[str]:
     )
 
 
-def _active_questions(theme: str = "") -> QuerySet[Question]:
-    queryset = Question.objects.filter(is_active=True)
+def _active_questions(theme: str = "", user=None) -> QuerySet[Question]:
+    queryset = visible_questions(user)
     if theme:
         queryset = queryset.filter(theme=theme)
     return queryset
 
 
-def pick_question_ids(theme: str = "", size: int = ROUND_SIZE) -> list[int]:
-    """Tire ``size`` questions au hasard, sans dépasser le stock disponible."""
-    ids = list(_active_questions(theme).values_list("id", flat=True))
+def pick_question_ids(
+    theme: str = "", size: int = ROUND_SIZE, user=None
+) -> list[int]:
+    """Tire ``size`` questions visibles, sans dépasser le stock disponible."""
+    ids = list(_active_questions(theme, user).values_list("id", flat=True))
     if not ids:
         return []
     return sample(ids, min(size, len(ids)))
@@ -89,8 +117,10 @@ def evaluate(question: Question, chosen: str | None) -> AnswerFeedback:
 # ---------------------------------------------------------------------------
 # Mode solo
 # ---------------------------------------------------------------------------
-def start_solo_round(session, theme: str = "", timer_choice: str = TIMER_DEFAULT) -> bool:
-    ids = pick_question_ids(theme)
+def start_solo_round(
+    session, theme: str = "", timer_choice: str = TIMER_DEFAULT, user=None
+) -> bool:
+    ids = pick_question_ids(theme, user=user)
     if not ids:
         return False
     session[SOLO_SESSION_KEY] = {
@@ -162,9 +192,14 @@ def solo_result(state: dict[str, Any]) -> RoundResult:
 # Mode duel
 # ---------------------------------------------------------------------------
 def start_duel(
-    session, player1: str, player2: str, theme: str = "", timer_choice: str = TIMER_DEFAULT
+    session,
+    player1: str,
+    player2: str,
+    theme: str = "",
+    timer_choice: str = TIMER_DEFAULT,
+    user=None,
 ) -> bool:
-    ids = pick_question_ids(theme)
+    ids = pick_question_ids(theme, user=user)
     if not ids:
         return False
     session[DUEL_SESSION_KEY] = {

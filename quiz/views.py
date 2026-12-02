@@ -37,7 +37,7 @@ def _remember_timer(request, choice: str) -> None:
 @require_GET
 def index(request):
     preference = request.session.get(TIMER_PREFERENCE_KEY, TIMER_DEFAULT)
-    themes = services.available_themes()
+    themes = services.available_themes(request.user)
     return render(
         request,
         "quiz/index.html",
@@ -52,13 +52,15 @@ def index(request):
 
 @require_POST
 def start_round(request):
-    form = StartRoundForm(request.POST, themes=services.available_themes())
+    form = StartRoundForm(request.POST, themes=services.available_themes(request.user))
     if not form.is_valid():
         messages.error(request, "Formulaire invalide. Vérifiez le thème et le chronomètre.")
         return redirect("quiz:index")
 
     choice = form.cleaned_data["timer"]
-    if not services.start_solo_round(request.session, form.cleaned_data["theme"], choice):
+    if not services.start_solo_round(
+        request.session, form.cleaned_data["theme"], choice, user=request.user
+    ):
         messages.error(request, "Aucune question disponible pour ce thème.")
         return redirect("quiz:index")
 
@@ -126,7 +128,7 @@ def quiz_round(request):
             total=len(question_ids),
             feedback=feedback,
             progress=progress,
-            ai_enabled=ai.ai_enabled(),
+            ai_enabled=ai.ai_enabled() and request.user.is_authenticated,
             hint=state.get("hint"),
         ),
     )
@@ -151,7 +153,7 @@ def quiz_round_next(request):
 
 @require_POST
 def start_duel(request):
-    form = StartDuelForm(request.POST, themes=services.available_themes())
+    form = StartDuelForm(request.POST, themes=services.available_themes(request.user))
     if not form.is_valid():
         first_error = next(iter(form.errors.values()))[0]
         messages.error(request, first_error)
@@ -164,6 +166,7 @@ def start_duel(request):
         form.cleaned_data["player2"],
         form.cleaned_data["theme"],
         choice,
+        user=request.user,
     ):
         messages.error(request, "Aucune question disponible pour ce thème.")
         return redirect("quiz:index")

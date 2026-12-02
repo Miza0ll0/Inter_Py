@@ -10,6 +10,11 @@
         Génère des questions, explique tes réponses et construit un plan de révision
         avec Google Gemini. Modèle utilisé : <code>{{ model }}</code>.
       </p>
+      <p>
+        <a class="button-link" href="{% url 'quiz:ai_history' %}">
+          Voir mon historique IA
+        </a>
+      </p>
       {% if ai_enabled %}
         <p class="ai-badge ai-badge-on">● Assistant actif</p>
       {% else %}

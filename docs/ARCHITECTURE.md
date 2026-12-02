@@ -84,6 +84,27 @@ La clé API ne quitte jamais le serveur. Les entrées sont tronquées, les sorti
 validées et le nombre d'appels limité par session. Si `GOOGLE_API_KEY` est
 vide, les vues affichent un message explicite et aucune requête n'est envoyée.
 
+## Comptes et historique privé
+
+L'authentification utilise les vues Django standard (`LoginView`) complétées par
+`quiz/auth_views.py` pour l'inscription et la déconnexion (POST uniquement).
+Toutes les vues de `quiz/ai_views.py` sont protégées par `@login_required`.
+
+`Question.created_by` (clé étrangère nullable) porte la propriété des questions
+générées par l'IA. La fonction `services.visible_questions(user)` applique la
+règle suivante :
+
+- questions manuelles ou importées sans propriétaire : publiques ;
+- questions IA : visibles uniquement par leur créateur ;
+- questions IA orphelines (données antérieures) : réservées au personnel ;
+- personnel (`is_staff`) : toutes les questions.
+
+Les menus solo et duel utilisent cette même fonction, et la page
+`/ai/history/` filtre les questions IA de l'utilisateur. La suppression d'un lot
+IA est elle aussi limitée au propriétaire, sauf pour le personnel. La migration
+de données `0007_assign_orphan_ai_questions` rattache les anciennes questions IA
+au premier superutilisateur.
+
 ## Zone incognito
 
 Les vues de `quiz/incognito_views.py` sont protégées par
@@ -123,6 +144,9 @@ et sessions ne sont pas copiés.
   redirection HTTPS, HSTS et cookies sécurisés en production.
 - **Assistant IA isolé** : le client Gemini n'utilise que la bibliothèque
   standard et n'est jamais exposé au navigateur.
+- **Historique privé** : la propriété des questions IA est portée par
+  `created_by` ; les questions publiques restent partagées et le personnel
+  conserve une vue globale.
 - **Sonde `/healthz/`** : vérifie la connexion à la base pour les orchestrateurs.
 
 ## Points d'extension

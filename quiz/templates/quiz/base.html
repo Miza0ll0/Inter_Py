@@ -15,6 +15,20 @@
       <nav aria-label="Navigation principale">
         <a href="{% url 'quiz:index' %}">Accueil</a>
         <a href="{% url 'quiz:ai_home' %}">Assistant IA</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'quiz:ai_history' %}">Mon historique</a>
+          {% if user.is_staff %}
+            <a href="{% url 'admin:index' %}">Admin</a>
+          {% endif %}
+          <span class="nav-user" title="Compte connecté">{{ user.username }}</span>
+          <form method="post" action="{% url 'quiz:logout' %}" class="nav-logout">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Déconnexion</button>
+          </form>
+        {% else %}
+          <a href="{% url 'quiz:login' %}">Connexion</a>
+          <a href="{% url 'quiz:signup' %}">Inscription</a>
+        {% endif %}
       </nav>
     </header>
 

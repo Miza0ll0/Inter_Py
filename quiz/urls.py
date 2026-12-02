@@ -1,6 +1,7 @@
+from django.contrib.auth import views as django_auth_views
 from django.urls import path
 
-from . import ai_views, incognito_views, views
+from . import ai_views, auth_views, incognito_views, views
 
 app_name = "quiz"
 
@@ -11,8 +12,20 @@ urlpatterns = [
     path("round/next/", views.quiz_round_next, name="quiz_round_next"),
     path("duel/", views.start_duel, name="start_duel"),
     path("duel/play/", views.duel_play, name="duel_play"),
+    # Comptes
+    path(
+        "connexion/",
+        django_auth_views.LoginView.as_view(
+            template_name="registration/login.html",
+            redirect_authenticated_user=True,
+        ),
+        name="login",
+    ),
+    path("deconnexion/", auth_views.logout_view, name="logout"),
+    path("inscription/", auth_views.signup, name="signup"),
     # Assistant IA
     path("ai/", ai_views.ai_home, name="ai_home"),
+    path("ai/history/", ai_views.ai_history, name="ai_history"),
     path("ai/course/upload/", ai_views.ai_course_upload, name="ai_course_upload"),
     path("ai/course/clear/", ai_views.ai_course_clear, name="ai_course_clear"),
     path("ai/generate/", ai_views.ai_generate, name="ai_generate"),

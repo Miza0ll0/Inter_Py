@@ -96,7 +96,20 @@
             partir de son contenu, demandez un indice, approfondissez une mauvaise
             réponse ou construisez un plan de révision personnalisé.
           </p>
-          <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
+          {% if user.is_authenticated %}
+            <p class="muted">
+              Les questions et les thèmes que vous générez restent dans votre
+              historique personnel.
+            </p>
+            <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
+          {% else %}
+            <p class="muted">
+              Connectez-vous pour générer vos propres questions et conserver un
+              historique privé.
+            </p>
+            <a class="button-link" href="{% url 'quiz:login' %}">Se connecter</a>
+            <a class="button-link" href="{% url 'quiz:signup' %}">Créer un compte</a>
+          {% endif %}
         </div>
       </details>
     </div>

@@ -11,6 +11,8 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 - **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au lancement.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
 - **Accueil interactif** : cartes dépliables pour le solo, le duel et l'assistant IA.
+- **Comptes joueurs** : inscription, connexion et déconnexion ; chaque compte
+  possède un historique IA privé, tandis que le personnel voit tout.
 - **Zone incognito** : import CSV/JSON et ajout de questions réservés au personnel (`is_staff`).
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
 - **Assistant IA (Gemini)** : génération enregistrée directement en base, indices,
@@ -96,6 +98,23 @@ Les variables sont lues dans l'environnement, ou dans `.env` en local
 En production, `SECRET_KEY` et `ALLOWED_HOSTS` sont **obligatoires** : le
 démarrage échoue explicitement s'ils manquent.
 
+## Comptes et historique privé
+
+L'inscription est ouverte sur <http://127.0.0.1:8000/inscription/> et la
+connexion sur <http://127.0.0.1:8000/connexion/>. Une fois connecté, chaque
+joueur :
+
+- utilise l'assistant IA (les pages et actions IA exigent une connexion) ;
+- retrouve ses questions et ses thèmes dans **Mon historique** ;
+- ne voit, dans les menus solo et duel, que le contenu public et ses propres
+  questions IA.
+
+Les questions manuelles et importées sans propriétaire restent publiques. Les
+questions IA sont rattachées à leur créateur (`Question.created_by`) ; elles ne
+sont donc plus visibles par les autres joueurs. Les comptes `is_staff` voient
+toutes les questions et tous les historiques, et conservent l'accès à
+l'administration Django et à la zone incognito.
+
 ## Assistant IA
 
 L'assistant est optionnel : sans `GOOGLE_API_KEY`, l'application fonctionne
@@ -116,13 +135,14 @@ Fonctions disponibles :
 - **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
   questions sont vérifiées puis **enregistrées directement dans la base** avec
   l'origine « IA ». Le thème saisi est enregistré avec chaque question et
-  apparaît immédiatement dans les filtres de l'accueil. Case « Lancer une
-  partie solo » pour jouer immédiatement.
+  apparaît immédiatement dans les filtres de l'accueil. Les questions sont
+  rattachées au compte connecté et restent dans son historique privé. Case
+  « Lancer une partie solo » pour jouer immédiatement.
 - **Générer depuis un cours** : importez un PDF, DOCX, TXT ou MD ; le texte est
   extrait côté serveur et Gemini s'appuie sur ce contenu pour poser les questions.
 - **Supprimer la dernière génération** : bouton « Supprimer ces questions
   générées » sur la page IA ; seules les questions `source = IA` du dernier lot
-  sont effacées.
+  appartenant au compte sont effacées (le personnel peut supprimer tout lot).
 - **Indice pendant une partie** : bouton « Demander un indice à l'IA » sur la
   question en cours, sans révéler la réponse.
 - **Recherche approfondie** : après une mauvaise réponse, bouton « Rechercher la
@@ -226,6 +246,7 @@ Inter_Py/
 │   ├── services.py               # logique des parties (solo / duel)
 │   ├── ai.py                     # client Gemini + validation des réponses
 │   ├── ai_views.py               # vues de l'assistant IA
+│   ├── auth_views.py             # inscription et déconnexion
 │   ├── course_files.py           # extraction PDF/DOCX/TXT des cours
 │   ├── imports.py                # analyse CSV/JSON de la zone incognito
 │   ├── incognito_views.py        # vues privées d'import (staff uniquement)
@@ -247,9 +268,11 @@ Inter_Py/
 │   │   ├── round.html
 │   │   ├── duel.html
 │   │   ├── ai.html               # assistant IA
+│   │   ├── ai_history.html       # historique personnel
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
-│   └── tests/                    # 141 tests
+│   ├── templates/registration/   # connexion / inscription
+│   └── tests/                    # 161 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -260,7 +283,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 141 tests (modèles, services, vues, IA, cours, imports, incognito)
+pytest                 # 161 tests (modèles, services, vues, comptes, IA, cours, imports, incognito)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```

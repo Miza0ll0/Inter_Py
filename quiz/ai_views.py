@@ -10,6 +10,8 @@ dans la session, jamais sur le disque.
 from __future__ import annotations
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -57,6 +59,7 @@ def _current_question(session, question_id) -> Question | None:
     return get_object_or_404(Question, pk=question_id)
 
 
+@login_required
 @require_POST
 def ai_course_upload(request):
     """Extrait le texte d'un cours et le garde en session pour la génération."""
@@ -81,6 +84,7 @@ def ai_course_upload(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_course_clear(request):
     """Retire le cours courant de la session."""
@@ -89,6 +93,7 @@ def ai_course_clear(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_generate(request):
     form = AiGenerateForm(request.POST)
@@ -122,7 +127,12 @@ def ai_generate(request):
 
     created = [
         Question.objects.create(
-            **{**payload, "theme": theme, "source": Question.Source.AI}
+            **{
+                **payload,
+                "theme": theme,
+                "source": Question.Source.AI,
+                "created_by": request.user,
+            }
         )
         for payload in payloads
     ]
@@ -141,12 +151,16 @@ def ai_generate(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_delete_batch(request):
     """Supprime la dernière série générée, sans passer par l'admin Django."""
     batch = request.session.get(AI_LAST_BATCH_KEY, {})
     ids = [int(value) for value in batch.get("ids", []) if str(value).isdigit()]
-    deleted, _ = Question.objects.filter(pk__in=ids, source=Question.Source.AI).delete()
+    questions = Question.objects.filter(pk__in=ids, source=Question.Source.AI)
+    if not request.user.is_staff:
+        questions = questions.filter(created_by=request.user)
+    deleted, _ = questions.delete()
     request.session.pop(AI_LAST_BATCH_KEY, None)
 
     if deleted:
@@ -156,6 +170,7 @@ def ai_delete_batch(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_chat(request):
     form = AiChatForm(request.POST)
@@ -183,6 +198,7 @@ def ai_chat(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_clear_chat(request):
     request.session.pop(AI_CHAT_KEY, None)
@@ -190,6 +206,7 @@ def ai_clear_chat(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_study_plan(request):
     form = AiStudyForm(request.POST)
@@ -210,6 +227,7 @@ def ai_study_plan(request):
     return redirect("quiz:ai_home")
 
 
+@login_required
 @require_POST
 def ai_hint(request):
     question = _current_question(request.session, request.POST.get("question_id"))
@@ -231,6 +249,7 @@ def ai_hint(request):
     return redirect("quiz:quiz_round")
 
 
+@login_required
 @require_POST
 def ai_explain(request):
     """Explique ou approfondit la correction de la question en cours.
@@ -276,6 +295,7 @@ def ai_explain(request):
     return redirect("quiz:quiz_round")
 
 
+@login_required
 def ai_home(request):
     """Page de l'assistant IA : import de cours, génération, tuteur et révisions."""
     history = request.session.get(AI_CHAT_KEY, [])
@@ -293,5 +313,29 @@ def ai_home(request):
             "study_plan": request.session.get(AI_PLAN_KEY, ""),
             "last_batch": request.session.get(AI_LAST_BATCH_KEY, {}),
             "course_document": request.session.get(AI_COURSE_KEY, {}),
+        },
+    )
+
+
+@login_required
+def ai_history(request):
+    """Historique des questions IA de l'utilisateur (global pour le personnel)."""
+    questions = Question.objects.filter(source=Question.Source.AI)
+    if not request.user.is_staff:
+        questions = questions.filter(created_by=request.user)
+
+    themes = (
+        questions.values("theme")
+        .annotate(count=Count("id"), latest=Max("created_at"))
+        .order_by("-latest", "theme")
+    )
+    return render(
+        request,
+        "quiz/ai_history.html",
+        {
+            "themes": themes,
+            "questions": questions.select_related("created_by").order_by("-created_at")[:100],
+            "total": questions.count(),
+            "is_global": request.user.is_staff,
         },
     )

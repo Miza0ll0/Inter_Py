@@ -104,6 +104,10 @@ DATABASES = {
 # ---------------------------------------------------------------------------
 # Authentification
 # ---------------------------------------------------------------------------
+LOGIN_URL = "quiz:login"
+LOGIN_REDIRECT_URL = "quiz:ai_home"
+LOGOUT_REDIRECT_URL = "quiz:index"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
@@ -7,6 +8,7 @@ from quiz.constants import (
     TIMER_DEFAULT,
     TIMER_PREFERENCE_KEY,
 )
+from quiz.models import Question
 
 from .factories import create_question
 
@@ -32,6 +34,57 @@ class IndexViewTests(TestCase):
         self.assertContains(response, "10 secondes")
         self.assertContains(response, "30 secondes")
         self.assertContains(response, "Sans chrono")
+
+
+class PrivateThemeVisibilityTests(TestCase):
+    """Les questions IA ne sont visibles que par leur créateur et le personnel."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(username="owner", password="pass12345")
+        self.other = User.objects.create_user(username="other", password="pass12345")
+        self.staff = User.objects.create_user(
+            username="staff", password="pass12345", is_staff=True
+        )
+        create_question(theme="Public")
+        create_question(
+            theme="Prive", source=Question.Source.AI, created_by=self.owner
+        )
+        create_question(theme="Orphelin", source=Question.Source.AI, created_by=None)
+
+    def themes_seen(self) -> list[str]:
+        response = self.client.get(reverse("quiz:index"))
+        return list(response.context["themes"])
+
+    def test_anonymous_only_sees_public_themes(self):
+        self.assertEqual(self.themes_seen(), ["Public"])
+
+    def test_user_sees_public_and_own_ai_themes(self):
+        self.client.force_login(self.owner)
+
+        self.assertEqual(self.themes_seen(), ["Prive", "Public"])
+
+    def test_user_does_not_see_other_users_ai_themes(self):
+        self.client.force_login(self.other)
+
+        self.assertEqual(self.themes_seen(), ["Public"])
+
+    def test_staff_sees_every_theme_including_orphans(self):
+        self.client.force_login(self.staff)
+
+        self.assertEqual(self.themes_seen(), ["Orphelin", "Prive", "Public"])
+
+    def test_user_cannot_start_a_round_on_a_foreign_private_theme(self):
+        self.client.force_login(self.other)
+
+        response = self.client.post(
+            reverse("quiz:start_round"),
+            {"theme": "Prive", "timer": TIMER_DEFAULT},
+            follow=True,
+        )
+
+        self.assertContains(response, "Formulaire invalide")
+        self.assertNotIn(SOLO_SESSION_KEY, self.client.session)
 
 
 class StartRoundViewTests(TestCase):

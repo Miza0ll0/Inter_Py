@@ -1,4 +1,6 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 
 from .constants import TIMER_CHOICES, TIMER_DEFAULT
 from .models import Question
@@ -89,6 +91,21 @@ class CourseUploadForm(forms.Form):
         label="Fichier de cours",
         widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.docx,.txt,.md"}),
     )
+
+
+class SignUpForm(UserCreationForm):
+    """Création d'un compte joueur."""
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ("username",)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].label = "Nom d'utilisateur"
+        self.fields["username"].help_text = "Lettres, chiffres et caractères @/./+/-/_ uniquement."
+        self.fields["password1"].label = "Mot de passe"
+        self.fields["password2"].label = "Confirmer le mot de passe"
 
 
 class QuestionForm(forms.Form):

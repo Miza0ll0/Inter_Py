@@ -272,6 +272,7 @@ a:hover {
 /* Form inputs */
 input[type="text"],
 input[type="email"],
+input[type="password"],
 select {
   width: 100%;
   padding: 12px 14px;
@@ -286,6 +287,7 @@ select {
 
 input[type="text"]:focus,
 input[type="email"]:focus,
+input[type="password"]:focus,
 select:focus {
   outline: none;
   border-color: var(--accent);
@@ -982,4 +984,118 @@ header h1 a:hover {
   .incognito-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Comptes, navigation et historique personnel
+--------------------------------------------------------------------------- */
+header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-user {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 8px 12px;
+}
+
+.nav-logout {
+  margin: 0;
+  display: inline-flex;
+}
+
+header nav .link-button {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+  margin: 0;
+  transition: background 0.2s;
+}
+
+header nav .link-button:hover {
+  background: rgba(108, 122, 137, 0.2);
+}
+
+.auth-panel {
+  max-width: 520px;
+}
+
+.auth-form .form-group {
+  margin-bottom: 16px;
+}
+
+.auth-form small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.auth-form ul {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.auth-switch {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #1f2937;
+}
+
+.menu-card-body .button-link + .button-link {
+  margin-left: 8px;
+}
+
+.history-themes,
+.history-questions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history-themes {
+  display: grid;
+  gap: 10px;
+}
+
+.history-themes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #2d3748;
+  border-radius: 6px;
+  background: rgba(108, 122, 137, 0.08);
+}
+
+.history-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.history-questions li {
+  padding: 12px 14px;
+  border-left: 3px solid var(--accent);
+  border-radius: 4px;
+  background: rgba(108, 122, 137, 0.08);
+}
+
+.history-questions p {
+  margin: 0;
+}
+
+.history-questions p + p {
+  margin-top: 6px;
+  font-size: 13px;
 }

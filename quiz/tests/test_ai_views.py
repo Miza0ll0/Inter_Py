@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -17,8 +18,38 @@ from quiz.models import Question
 from .test_ai import SAMPLE_QUESTION
 
 
+class LoggedInTestCase(TestCase):
+    """Base des tests IA : l'assistant exige désormais un compte connecté."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = get_user_model().objects.create_user(
+            username="joueur", password="pass12345"
+        )
+        self.client.force_login(self.user)
+
+
+class AiAccessTests(TestCase):
+    def test_anonymous_user_is_redirected_to_login(self):
+        response = self.client.get(reverse("quiz:ai_home"))
+
+        self.assertRedirects(
+            response, f"{reverse('quiz:login')}?next={reverse('quiz:ai_home')}"
+        )
+
+    def test_anonymous_user_cannot_generate_questions(self):
+        response = self.client.post(
+            reverse("quiz:ai_generate"),
+            {"theme": "Géographie", "difficulty": "easy", "count": 1},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("quiz:login"), response.url)
+        self.assertEqual(Question.objects.count(), 0)
+
+
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
-class AiHomeTests(TestCase):
+class AiHomeTests(LoggedInTestCase):
     def test_page_reports_active_assistant(self):
         response = self.client.get(reverse("quiz:ai_home"))
 
@@ -38,7 +69,7 @@ class AiHomeTests(TestCase):
 
 
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
-class AiGenerateAndViewTests(TestCase):
+class AiGenerateAndViewTests(LoggedInTestCase):
     def test_generate_saves_questions_directly_in_database(self):
         payload = {**SAMPLE_QUESTION, "theme": "Géographie"}
         with patch("quiz.ai_views.ai.generate_questions", return_value=[payload]) as call:
@@ -53,6 +84,7 @@ class AiGenerateAndViewTests(TestCase):
         self.assertEqual(question.source, Question.Source.AI)
         self.assertEqual(question.text, SAMPLE_QUESTION["text"])
         self.assertEqual(question.theme, "Géographie")
+        self.assertEqual(question.created_by, self.user)
         batch = self.client.session[AI_LAST_BATCH_KEY]
         self.assertEqual(batch["count"], 1)
         self.assertEqual(batch["ids"], [question.pk])
@@ -187,8 +219,9 @@ class AiGenerateAndViewTests(TestCase):
 
 
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
-class AiTutorViewTests(TestCase):
+class AiTutorViewTests(LoggedInTestCase):
     def setUp(self):
+        super().setUp()
         self.question = Question.objects.create(
             text="Capitale de la France ?",
             choice_a="Paris",

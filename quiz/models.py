@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -44,6 +45,14 @@ class Question(models.Model):
         max_length=10,
         choices=Source.choices,
         default=Source.MANUAL,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="créée par",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="quiz_questions",
     )
 
     created_at = models.DateTimeField("créée le", default=timezone.now, editable=False)
