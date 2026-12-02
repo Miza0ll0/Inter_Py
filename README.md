@@ -1,3 +1,6 @@
+<p align="center">
+  <img src="logo.png" alt="Inter_Py Logo" width="600">
+</p>
 # Quiz interactif — Django
 
 Application de quiz en français avec deux modes de jeu : **solo** et **duel**.
