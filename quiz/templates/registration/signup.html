@@ -1,15 +1,38 @@
 {% extends 'quiz/base.html' %}
 
 {% block title %}Créer un compte — Quiz interactif{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 
 {% block content %}
-  <div class="container">
-    <section class="panel auth-panel">
-      <h2>Créer un compte</h2>
-      <p class="muted">
-        Chaque compte possède son propre historique : les questions générées avec
-        l'assistant IA ne sont visibles que par leur créateur et par le personnel.
+  <div class="auth-shell">
+    <aside class="auth-visual">
+      <a class="brand auth-brand" href="{% url 'quiz:signup' %}">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <span class="brand-text">Quiz<span>Interactif</span></span>
+      </a>
+      <span class="eyebrow pill">Nouveau compte</span>
+      <h1>Crée ton espace et commence à jouer.</h1>
+      <p class="auth-lead">
+        Chaque compte possède son propre historique : les questions générées
+        avec l'assistant IA ne sont visibles que par toi et par le personnel.
       </p>
+      <ul class="auth-features">
+        <li><span aria-hidden="true">🚀</span> Accès immédiat après inscription</li>
+        <li><span aria-hidden="true">🧠</span> Assistant IA et plans de révision</li>
+        <li><span aria-hidden="true">📱</span> Interface adaptée à tous les écrans</li>
+      </ul>
+      <div class="auth-quote">
+        <p>« Un compte, un historique, zéro mélange. »</p>
+        <span>— Quiz interactif</span>
+      </div>
+    </aside>
+
+    <section class="auth-card">
+      <div class="auth-card-head">
+        <span class="eyebrow">Inscription</span>
+        <h2>Créer un compte</h2>
+        <p class="muted">Choisis un nom d'utilisateur et un mot de passe solide.</p>
+      </div>
 
       {% if form.non_field_errors %}
         <div class="ai-alert" role="alert">{{ form.non_field_errors }}</div>
@@ -29,7 +52,10 @@
 
         <div class="form-group">
           <label for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
-          {{ form.password1 }}
+          <div class="password-field">
+            {{ form.password1 }}
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+          </div>
           {{ form.password1.errors }}
           {% if form.password1.help_text %}
             <small class="muted">{{ form.password1.help_text|safe }}</small>
@@ -38,11 +64,14 @@
 
         <div class="form-group">
           <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
-          {{ form.password2 }}
+          <div class="password-field">
+            {{ form.password2 }}
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+          </div>
           {{ form.password2.errors }}
         </div>
 
-        <button type="submit" class="button-block">Créer mon compte</button>
+        <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
       </form>
 
       <p class="auth-switch">

@@ -13,7 +13,41 @@ from quiz.models import Question
 from .factories import create_question
 
 
-class IndexViewTests(TestCase):
+class LoginRequiredTestMixin:
+    """Connecte un joueur : l'accueil et les parties exigent un compte."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = get_user_model().objects.create_user(
+            username="joueur", password="pass12345"
+        )
+        self.client.force_login(self.user)
+
+
+class AnonymousAccessTests(TestCase):
+    def test_index_redirects_anonymous_to_login(self):
+        response = self.client.get(reverse("quiz:index"))
+
+        self.assertRedirects(
+            response, f"{reverse('quiz:login')}?next={reverse('quiz:index')}"
+        )
+
+    def test_start_round_redirects_anonymous_to_login(self):
+        response = self.client.post(
+            reverse("quiz:start_round"), {"theme": "", "timer": TIMER_DEFAULT}
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("quiz:login"), response.url)
+
+    def test_round_redirects_anonymous_to_login(self):
+        response = self.client.get(reverse("quiz:quiz_round"))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("quiz:login"), response.url)
+
+
+class IndexViewTests(LoginRequiredTestMixin, TestCase):
     def test_index_lists_only_themes_of_active_questions(self):
         create_question(theme="Histoire")
         create_question(theme="Science", is_active=False)
@@ -57,7 +91,11 @@ class PrivateThemeVisibilityTests(TestCase):
         return list(response.context["themes"])
 
     def test_anonymous_only_sees_public_themes(self):
-        self.assertEqual(self.themes_seen(), ["Public"])
+        response = self.client.get(reverse("quiz:index"))
+
+        self.assertRedirects(
+            response, f"{reverse('quiz:login')}?next={reverse('quiz:index')}"
+        )
 
     def test_user_sees_public_and_own_ai_themes(self):
         self.client.force_login(self.owner)
@@ -87,7 +125,7 @@ class PrivateThemeVisibilityTests(TestCase):
         self.assertNotIn(SOLO_SESSION_KEY, self.client.session)
 
 
-class StartRoundViewTests(TestCase):
+class StartRoundViewTests(LoginRequiredTestMixin, TestCase):
     def test_start_round_redirects_to_quiz_and_stores_state(self):
         create_question(theme="Art")
 
@@ -151,8 +189,9 @@ class StartRoundViewTests(TestCase):
         self.assertContains(response, "timer.js")
 
 
-class SoloRoundViewTests(TestCase):
+class SoloRoundViewTests(LoginRequiredTestMixin, TestCase):
     def setUp(self):
+        super().setUp()
         self.question = create_question(correct="a", explanation="Explication test")
         self.client.post(
             reverse("quiz:start_round"), {"theme": "", "timer": TIMER_DEFAULT}
@@ -214,7 +253,7 @@ class SoloRoundViewTests(TestCase):
         self.assertNotIn(SOLO_SESSION_KEY, self.client.session)
 
 
-class StartDuelViewTests(TestCase):
+class StartDuelViewTests(LoginRequiredTestMixin, TestCase):
     def test_start_duel_redirects_and_stores_players(self):
         create_question()
 
@@ -268,8 +307,9 @@ class StartDuelViewTests(TestCase):
         self.assertContains(response, 'data-duration="10"')
 
 
-class DuelViewTests(TestCase):
+class DuelViewTests(LoginRequiredTestMixin, TestCase):
     def setUp(self):
+        super().setUp()
         create_question(text="Question 1 ?", correct="a")
         create_question(text="Question 2 ?", correct="a")
         self.client.post(
@@ -336,7 +376,7 @@ class DuelViewTests(TestCase):
         self.assertEqual(state["turn"], "p1")
 
 
-class SessionGuardTests(TestCase):
+class SessionGuardTests(LoginRequiredTestMixin, TestCase):
     """Les vues de jeu redirigent quand aucune partie n'est en session."""
 
     def test_round_requires_active_game(self):

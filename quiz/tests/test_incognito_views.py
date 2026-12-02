@@ -41,9 +41,15 @@ class IncognitoAccessTests(TestCase):
         self.assertContains(response, "Zone incognito")
         self.assertContains(response, "Ajouter une question")
 
-    def test_hidden_link_is_not_shown_to_anonymous_visitors(self):
+    def test_hidden_link_is_not_shown_to_non_staff_users(self):
+        user = get_user_model().objects.create_user(
+            username="joueur", password="pass12345"
+        )
+        self.client.force_login(user)
+
         response = self.client.get(reverse("quiz:index"))
 
+        self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, "Zone incognito")
 
 

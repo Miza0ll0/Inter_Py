@@ -4,53 +4,102 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070b14">
+    <script>document.documentElement.classList.add("js");</script>
     <title>{% block title %}Quiz interactif{% endblock %}</title>
-    <meta name="description" content="Quiz interactif en solo ou en duel, avec corrections et explications.">
+    <meta name="description" content="Quiz interactif en solo ou en duel, avec corrections, explications et assistant IA.">
     <link rel="stylesheet" href="{% static 'quiz/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'quiz/app.css' %}">
     {% block extra_head %}{% endblock %}
   </head>
-  <body class="theme-dark">
-    <header>
-      <h1><a href="{% url 'quiz:index' %}">Quiz interactif</a></h1>
-      <nav aria-label="Navigation principale">
-        <a href="{% url 'quiz:index' %}">Accueil</a>
-        <a href="{% url 'quiz:ai_home' %}">Assistant IA</a>
-        {% if user.is_authenticated %}
-          <a href="{% url 'quiz:ai_history' %}">Mon historique</a>
-          {% if user.is_staff %}
-            <a href="{% url 'admin:index' %}">Admin</a>
+  <body class="theme-dark {% block body_class %}{% endblock %}">
+    <div class="bg-decor" aria-hidden="true">
+      <span class="bg-orb bg-orb-one"></span>
+      <span class="bg-orb bg-orb-two"></span>
+      <span class="bg-orb bg-orb-three"></span>
+    </div>
+
+    <header class="site-header" data-header>
+      <div class="header-inner">
+        <a class="brand" href="{% url 'quiz:index' %}" aria-label="Quiz interactif, accueil">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          <span class="brand-text">Quiz<span>Interactif</span></span>
+        </a>
+
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="main-nav"
+          data-nav-toggle
+        >
+          <span class="sr-only">Ouvrir le menu</span>
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+          <span aria-hidden="true"></span>
+        </button>
+
+        <nav id="main-nav" class="main-nav" data-nav aria-label="Navigation principale">
+          {% if user.is_authenticated %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'index' %}is-active{% endif %}" href="{% url 'quiz:index' %}">Accueil</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'ai_home' %}is-active{% endif %}" href="{% url 'quiz:ai_home' %}">Assistant IA</a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'ai_history' %}is-active{% endif %}" href="{% url 'quiz:ai_history' %}">Mon historique</a>
+            {% if user.is_staff %}
+              <a class="nav-link {% if request.resolver_match.url_name == 'incognito_home' %}is-active{% endif %}" href="{% url 'quiz:incognito_home' %}">Incognito</a>
+              <a class="nav-link" href="{% url 'admin:index' %}">Admin</a>
+            {% endif %}
+            <span class="nav-separator" aria-hidden="true"></span>
+            <span class="nav-account" title="Compte connecté">
+              <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+              <span class="nav-user">{{ user.username }}</span>
+            </span>
+            <form method="post" action="{% url 'quiz:logout' %}" class="nav-logout">
+              {% csrf_token %}
+              <button type="submit" class="nav-logout-btn">Déconnexion</button>
+            </form>
+          {% else %}
+            <a class="nav-link" href="{% url 'quiz:login' %}">Connexion</a>
+            <a class="btn btn-primary btn-sm" href="{% url 'quiz:signup' %}">Créer un compte</a>
           {% endif %}
-          <span class="nav-user" title="Compte connecté">{{ user.username }}</span>
-          <form method="post" action="{% url 'quiz:logout' %}" class="nav-logout">
-            {% csrf_token %}
-            <button type="submit" class="link-button">Déconnexion</button>
-          </form>
-        {% else %}
-          <a href="{% url 'quiz:login' %}">Connexion</a>
-          <a href="{% url 'quiz:signup' %}">Inscription</a>
-        {% endif %}
-      </nav>
+        </nav>
+      </div>
     </header>
 
     {% if messages %}
       <div class="container messages" role="status">
         {% for message in messages %}
-          <div class="message message-{{ message.tags }}">{{ message }}</div>
+          <div class="message message-{{ message.tags }}" data-message>
+            <span>{{ message }}</span>
+            <button type="button" class="message-close" data-message-close aria-label="Fermer le message">×</button>
+          </div>
         {% endfor %}
       </div>
     {% endif %}
 
-    <main>
+    <main class="site-main">
       {% block content %}{% endblock %}
     </main>
 
     <footer class="site-footer">
-      <p>Quiz interactif — Django</p>
-      {% if user.is_authenticated and user.is_staff %}
-        <a class="staff-link" href="{% url 'quiz:incognito_home' %}">Zone incognito 🔒</a>
-      {% endif %}
+      <div class="footer-inner">
+        <div>
+          <p class="footer-brand">Quiz interactif</p>
+          <p class="muted">Apprendre, jouer, progresser.</p>
+        </div>
+        <div class="footer-links">
+          <a href="{% url 'quiz:index' %}">Accueil</a>
+          {% if user.is_authenticated %}
+            <a href="{% url 'quiz:ai_home' %}">Assistant IA</a>
+            <a href="{% url 'quiz:ai_history' %}">Mon historique</a>
+          {% else %}
+            <a href="{% url 'quiz:login' %}">Connexion</a>
+            <a href="{% url 'quiz:signup' %}">Inscription</a>
+          {% endif %}
+        </div>
+      </div>
     </footer>
 
+    <script src="{% static 'quiz/app.js' %}" defer></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

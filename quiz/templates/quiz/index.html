@@ -4,23 +4,93 @@
 
 {% block content %}
   <div class="container">
-    <section class="menu-intro">
-      <p class="eyebrow">Choisissez votre mode</p>
-      <h2>À vous de jouer !</h2>
-      <p class="muted">Ouvrez une carte, règle vos options, puis lancez la partie.</p>
+    <section class="hero reveal">
+      <div class="hero-copy">
+        <span class="eyebrow pill">Tableau de bord</span>
+        <h1>Bonjour, <span class="gradient-text">{{ user.username|capfirst }}</span> <span class="wave" aria-hidden="true">👋</span></h1>
+        <p class="hero-lead">
+          Prêt à tester tes connaissances ? Choisis un mode, règle ton chrono
+          et lance une partie. Ton assistant IA garde tes questions dans un
+          historique privé.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#modes">Choisir un mode</a>
+          <a class="btn btn-ghost" href="{% url 'quiz:ai_home' %}">Assistant IA <span aria-hidden="true">✨</span></a>
+        </div>
+        <p class="hero-meta">
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ themes|length }} thème{{ themes|length|pluralize }} disponible{{ themes|length|pluralize }}
+          {% if timer_seconds %}· chrono {{ timer_seconds }} s{% else %}· sans chrono{% endif %}
+        </p>
+      </div>
+
+      <aside class="hero-panel" aria-label="Résumé de la session">
+        <div class="hero-panel-head">
+          <span>Ta session</span>
+          <span class="live-dot">Prêt</span>
+        </div>
+        <div class="hero-stat">
+          <span>Questions par partie</span>
+          <strong>{{ round_size }}</strong>
+        </div>
+        <div class="hero-stat">
+          <span>Chronomètre</span>
+          <strong>{% if timer_seconds %}{{ timer_seconds }} s{% else %}Libre{% endif %}</strong>
+        </div>
+        <div class="hero-stat">
+          <span>Thèmes visibles</span>
+          <strong>{{ themes|length }}</strong>
+        </div>
+        <div class="hero-panel-foot">
+          <span class="avatar avatar-sm" aria-hidden="true">{{ user.username|first|upper }}</span>
+          <span>Connecté en tant que <strong>{{ user.username }}</strong></span>
+        </div>
+      </aside>
     </section>
 
-    <div class="menu-grid">
-      <details class="menu-card" name="quiz-menu" open>
+    <section class="stats-grid reveal" aria-label="Chiffres clés">
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">🎯</span>
+        <div>
+          <strong>{{ round_size }}</strong>
+          <span>questions par manche</span>
+        </div>
+      </article>
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">⏱️</span>
+        <div>
+          <strong>{% if timer_seconds %}{{ timer_seconds }} s{% else %}Libre{% endif %}</strong>
+          <span>temps par question</span>
+        </div>
+      </article>
+      <article class="stat-card">
+        <span class="stat-icon" aria-hidden="true">📚</span>
+        <div>
+          <strong>{{ themes|length }}</strong>
+          <span>thèmes à explorer</span>
+        </div>
+      </article>
+    </section>
+
+    <section id="modes" class="section-head reveal">
+      <div>
+        <span class="eyebrow">Modes de jeu</span>
+        <h2>Choisis ton terrain de jeu</h2>
+      </div>
+      <p class="muted">Ouvre une carte, règle les options, puis lance la partie.</p>
+    </section>
+
+    <div class="mode-grid">
+      <details class="mode-card reveal" name="quiz-mode" open>
         <summary>
-          <span class="menu-icon" aria-hidden="true">🎯</span>
-          <span class="menu-title">
+          <span class="mode-icon mode-icon-solo" aria-hidden="true">🎯</span>
+          <span class="mode-title">
             <strong>Mode solo</strong>
-            <small> {{ round_size }} questions, correction immédiate</small>
+            <small>{{ round_size }} questions, correction immédiate</small>
           </span>
-          <span class="menu-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">›</span>
         </summary>
-        <div class="menu-card-body">
+        <div class="mode-body">
           <form method="post" action="{% url 'quiz:start_round' %}" class="stack">
             {% csrf_token %}
             <div class="grid-2">
@@ -35,21 +105,21 @@
                 {{ solo_form.timer.errors }}
               </div>
             </div>
-            <button type="submit" class="button-block">Démarrer le quiz solo</button>
+            <button type="submit" class="btn btn-primary btn-block">Démarrer le quiz solo</button>
           </form>
         </div>
       </details>
 
-      <details class="menu-card" name="quiz-menu">
+      <details class="mode-card reveal" name="quiz-mode">
         <summary>
-          <span class="menu-icon" aria-hidden="true">⚔️</span>
-          <span class="menu-title">
+          <span class="mode-icon mode-icon-duel" aria-hidden="true">⚔️</span>
+          <span class="mode-title">
             <strong>Mode duel</strong>
             <small>Deux joueurs, un même plateau</small>
           </span>
-          <span class="menu-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">›</span>
         </summary>
-        <div class="menu-card-body">
+        <div class="mode-body">
           <form method="post" action="{% url 'quiz:start_duel' %}" class="stack">
             {% csrf_token %}
             <div class="grid-2">
@@ -76,54 +146,46 @@
                 {{ duel_form.timer.errors }}
               </div>
             </div>
-            <button type="submit" class="button-block">Démarrer le duel</button>
+            <button type="submit" class="btn btn-primary btn-block">Démarrer le duel</button>
           </form>
         </div>
       </details>
 
-      <details class="menu-card menu-card-ai" name="quiz-menu">
+      <details class="mode-card mode-card-ai reveal" name="quiz-mode">
         <summary>
-          <span class="menu-icon" aria-hidden="true">✨</span>
-          <span class="menu-title">
+          <span class="mode-icon mode-icon-ai" aria-hidden="true">✨</span>
+          <span class="mode-title">
             <strong>Assistant IA</strong>
             <small>Cours importés, questions, indices et révisions</small>
           </span>
-          <span class="menu-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">›</span>
         </summary>
-        <div class="menu-card-body">
+        <div class="mode-body">
           <p class="muted">
-            Importez un fichier de cours (PDF, DOCX, texte), générez des questions à
-            partir de son contenu, demandez un indice, approfondissez une mauvaise
-            réponse ou construisez un plan de révision personnalisé.
+            Importe un fichier de cours (PDF, DOCX, texte), génère des questions
+            à partir de son contenu, demande un indice ou construis un plan de
+            révision personnalisé.
           </p>
-          {% if user.is_authenticated %}
-            <p class="muted">
-              Les questions et les thèmes que vous générez restent dans votre
-              historique personnel.
-            </p>
-            <a class="button-link" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
-          {% else %}
-            <p class="muted">
-              Connectez-vous pour générer vos propres questions et conserver un
-              historique privé.
-            </p>
-            <a class="button-link" href="{% url 'quiz:login' %}">Se connecter</a>
-            <a class="button-link" href="{% url 'quiz:signup' %}">Créer un compte</a>
-          {% endif %}
+          <div class="feature-list">
+            <span>📄 Import de cours</span>
+            <span>🧠 Questions générées</span>
+            <span>💡 Indices et explications</span>
+          </div>
+          <p class="muted">
+            Tes questions et tes thèmes restent dans ton historique personnel.
+          </p>
+          <a class="btn btn-primary" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
         </div>
       </details>
     </div>
 
-    <div class="stats-note">
-      <p>
-        {% if timer_seconds %}
-          Chrono : {{ timer_seconds }} secondes par question
-        {% else %}
-          Mode sans chrono activé
-        {% endif %}
-      </p>
-      <p>{{ round_size }} questions aléatoires par partie</p>
-      <p>{{ themes|length }} thème{{ themes|length|pluralize }} disponible{{ themes|length|pluralize }}</p>
-    </div>
+    <section class="tip-banner reveal">
+      <span class="tip-icon" aria-hidden="true">💡</span>
+      <div>
+        <strong>Astuce</strong>
+        <p class="muted">Utilise le mode sans chrono pour réviser tranquillement, puis passe en 10 secondes pour te challenger.</p>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'quiz:ai_history' %}">Voir mon historique</a>
+    </section>
   </div>
 {% endblock %}

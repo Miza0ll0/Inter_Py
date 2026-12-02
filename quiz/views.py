@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -34,6 +35,7 @@ def _remember_timer(request, choice: str) -> None:
     request.session[TIMER_PREFERENCE_KEY] = choice
 
 
+@login_required
 @require_GET
 def index(request):
     preference = request.session.get(TIMER_PREFERENCE_KEY, TIMER_DEFAULT)
@@ -50,6 +52,7 @@ def index(request):
     )
 
 
+@login_required
 @require_POST
 def start_round(request):
     form = StartRoundForm(request.POST, themes=services.available_themes(request.user))
@@ -68,6 +71,7 @@ def start_round(request):
     return redirect("quiz:quiz_round")
 
 
+@login_required
 def quiz_round(request):
     state = services.get_solo_state(request.session)
     if not state:
@@ -134,6 +138,7 @@ def quiz_round(request):
     )
 
 
+@login_required
 @require_POST
 def quiz_round_next(request):
     state = services.get_solo_state(request.session)
@@ -151,6 +156,7 @@ def quiz_round_next(request):
     return redirect("quiz:quiz_round")
 
 
+@login_required
 @require_POST
 def start_duel(request):
     form = StartDuelForm(request.POST, themes=services.available_themes(request.user))
@@ -175,6 +181,7 @@ def start_duel(request):
     return redirect("quiz:duel_play")
 
 
+@login_required
 def duel_play(request):
     state = services.get_duel_state(request.session)
     if not state:

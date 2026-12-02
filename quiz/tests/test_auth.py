@@ -99,7 +99,9 @@ class LoginLogoutTests(TestCase):
 
         response = self.client.post(reverse("quiz:logout"))
 
-        self.assertRedirects(response, reverse("quiz:index"))
+        self.assertRedirects(
+            response, reverse("quiz:index"), fetch_redirect_response=False
+        )
         self.assertNotIn("_auth_user_id", self.client.session)
 
 

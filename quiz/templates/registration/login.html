@@ -1,15 +1,38 @@
 {% extends 'quiz/base.html' %}
 
 {% block title %}Connexion — Quiz interactif{% endblock %}
+{% block body_class %}auth-page{% endblock %}
 
 {% block content %}
-  <div class="container">
-    <section class="panel auth-panel">
-      <h2>Connexion</h2>
-      <p class="muted">
-        Connectez-vous pour utiliser l'assistant IA et retrouver uniquement les
-        questions et les thèmes que vous avez créés.
+  <div class="auth-shell">
+    <aside class="auth-visual">
+      <a class="brand auth-brand" href="{% url 'quiz:login' %}">
+        <span class="brand-mark" aria-hidden="true">Q</span>
+        <span class="brand-text">Quiz<span>Interactif</span></span>
+      </a>
+      <span class="eyebrow pill">Bon retour</span>
+      <h1>Reprends là où tu t'es arrêté.</h1>
+      <p class="auth-lead">
+        Connecte-toi pour retrouver tes parties, ton assistant IA et ton
+        historique personnel.
       </p>
+      <ul class="auth-features">
+        <li><span aria-hidden="true">🎯</span> Parties solo et duel avec chrono</li>
+        <li><span aria-hidden="true">✨</span> Questions générées par l'IA</li>
+        <li><span aria-hidden="true">🔒</span> Historique privé par compte</li>
+      </ul>
+      <div class="auth-quote">
+        <p>« La répétition est la mère de l'apprentissage. »</p>
+        <span>— Proverbe</span>
+      </div>
+    </aside>
+
+    <section class="auth-card">
+      <div class="auth-card-head">
+        <span class="eyebrow">Espace personnel</span>
+        <h2>Connexion</h2>
+        <p class="muted">Entre ton nom d'utilisateur et ton mot de passe.</p>
+      </div>
 
       {% if form.non_field_errors %}
         <div class="ai-alert" role="alert">{{ form.non_field_errors }}</div>
@@ -29,11 +52,14 @@
 
         <div class="form-group">
           <label for="{{ form.password.id_for_label }}">Mot de passe</label>
-          {{ form.password }}
+          <div class="password-field">
+            {{ form.password }}
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+          </div>
           {{ form.password.errors }}
         </div>
 
-        <button type="submit" class="button-block">Se connecter</button>
+        <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
       </form>
 
       <p class="auth-switch">

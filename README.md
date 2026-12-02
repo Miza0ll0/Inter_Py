@@ -10,16 +10,19 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 - **Mode duel** : deux joueurs répondent à tour de rôle sur les mêmes questions.
 - **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au lancement.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
-- **Accueil interactif** : cartes dépliables pour le solo, le duel et l'assistant IA.
-- **Comptes joueurs** : inscription, connexion et déconnexion ; chaque compte
-  possède un historique IA privé, tandis que le personnel voit tout.
+- **Accueil interactif** : tableau de bord sombre et moderne, cartes dépliables
+  pour le solo, le duel et l'assistant IA.
+- **Comptes joueurs** : inscription ouverte, connexion et déconnexion ; l'accueil
+  et toutes les parties exigent un compte. Chaque compte possède un historique IA
+  privé, tandis que le personnel voit tout.
 - **Zone incognito** : import CSV/JSON et ajout de questions réservés au personnel (`is_staff`).
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
 - **Assistant IA (Gemini)** : génération enregistrée directement en base, indices,
   explications approfondies (même pour les questions manuelles) et plans de révision.
 - **Import de cours pour l'IA** : PDF, DOCX ou texte analysés côté serveur pour
   générer des questions directement inspirées du document.
-- **Interface responsive** : thème sombre, utilisable sur mobile.
+- **Interface responsive** : thème sombre moderne, animations discrètes et mise
+  en page adaptée au mobile, à la tablette et au bureau.
 
 ## Stack technique
 
@@ -101,8 +104,9 @@ démarrage échoue explicitement s'ils manquent.
 ## Comptes et historique privé
 
 L'inscription est ouverte sur <http://127.0.0.1:8000/inscription/> et la
-connexion sur <http://127.0.0.1:8000/connexion/>. Une fois connecté, chaque
-joueur :
+connexion sur <http://127.0.0.1:8000/connexion/>. L'accueil et toutes les pages
+de jeu (solo, duel) redirigent un visiteur non connecté vers la connexion. Une
+fois connecté, chaque joueur :
 
 - utilise l'assistant IA (les pages et actions IA exigent une connexion) ;
 - retrouve ses questions et ses thèmes dans **Mon historique** ;
@@ -261,6 +265,8 @@ Inter_Py/
 │   ├── migrations/
 │   ├── static/quiz/
 │   │   ├── styles.css
+│   │   ├── app.css                # thème sombre moderne
+│   │   ├── app.js                 # menu mobile, animations, mots de passe
 │   │   └── timer.js
 │   ├── templates/quiz/
 │   │   ├── base.html
@@ -272,7 +278,7 @@ Inter_Py/
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
 │   ├── templates/registration/   # connexion / inscription
-│   └── tests/                    # 161 tests
+│   └── tests/                    # 164 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -283,7 +289,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 161 tests (modèles, services, vues, comptes, IA, cours, imports, incognito)
+pytest                 # 164 tests (modèles, services, vues, comptes, IA, cours, imports, incognito)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
@@ -323,6 +329,16 @@ comptes. Créez ensuite l'administrateur sur Render avec le Shell :
 ```bash
 python manage.py createsuperuser
 ```
+
+Les visiteurs peuvent ensuite créer leur propre compte sur
+`https://<votre-service>.onrender.com/inscription/`. Les comptes créés en local
+ne sont pas transférés : recréez l'administrateur sur Render.
+
+**Si la connexion PostgreSQL expire depuis votre machine :** utilisez l'URL
+**externe** (Dashboard → base → Connect → External Database URL), vérifiez que
+l'accès externe est autorisé et que le port `5432` n'est pas bloqué par le
+réseau. Une base Render gratuite expire au bout d'un certain temps : recréez-la
+ou passez sur une offre payante si elle n'est plus joignable.
 
 Pour que le serveur **local** travaille directement sur les mêmes données que
 Render, placez aussi cette URL externe dans `DATABASE_URL` du fichier `.env`
