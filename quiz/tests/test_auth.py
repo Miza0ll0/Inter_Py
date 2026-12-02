@@ -77,7 +77,7 @@ class LoginLogoutTests(TestCase):
             {"username": "joueur", "password": PASSWORD},
         )
 
-        self.assertRedirects(response, reverse("quiz:ai_home"))
+        self.assertRedirects(response, reverse("quiz:index"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.user.pk)
 
     def test_invalid_credentials_are_rejected(self):

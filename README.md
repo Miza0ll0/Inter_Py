@@ -10,8 +10,8 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 - **Mode duel** : deux joueurs répondent à tour de rôle sur les mêmes questions.
 - **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au lancement.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
-- **Accueil interactif** : tableau de bord sombre et moderne, cartes dépliables
-  pour le solo, le duel et l'assistant IA.
+- **Accueil interactif** : tableau de bord bleu nuit à typographie éditoriale,
+  cartes dépliables pour le solo, le duel et l'assistant IA.
 - **Comptes joueurs** : inscription ouverte, connexion et déconnexion ; l'accueil
   et toutes les parties exigent un compte. Chaque compte possède un historique IA
   privé, tandis que le personnel voit tout.
@@ -21,8 +21,8 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
   explications approfondies (même pour les questions manuelles) et plans de révision.
 - **Import de cours pour l'IA** : PDF, DOCX ou texte analysés côté serveur pour
   générer des questions directement inspirées du document.
-- **Interface responsive** : thème sombre moderne, animations discrètes et mise
-  en page adaptée au mobile, à la tablette et au bureau.
+- **Interface responsive** : thème « bleu nuit éditorial », typographie serif,
+  accent ambre unique et mise en page adaptée au mobile, à la tablette et au bureau.
 
 ## Stack technique
 

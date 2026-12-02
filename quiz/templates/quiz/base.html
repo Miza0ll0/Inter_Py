@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#070b14">
+    <meta name="theme-color" content="#0b1824">
     <script>document.documentElement.classList.add("js");</script>
     <title>{% block title %}Quiz interactif{% endblock %}</title>
     <meta name="description" content="Quiz interactif en solo ou en duel, avec corrections, explications et assistant IA.">
@@ -13,12 +13,6 @@
     {% block extra_head %}{% endblock %}
   </head>
   <body class="theme-dark {% block body_class %}{% endblock %}">
-    <div class="bg-decor" aria-hidden="true">
-      <span class="bg-orb bg-orb-one"></span>
-      <span class="bg-orb bg-orb-two"></span>
-      <span class="bg-orb bg-orb-three"></span>
-    </div>
-
     <header class="site-header" data-header>
       <div class="header-inner">
         <a class="brand" href="{% url 'quiz:index' %}" aria-label="Quiz interactif, accueil">

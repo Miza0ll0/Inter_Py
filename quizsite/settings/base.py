@@ -105,7 +105,7 @@ DATABASES = {
 # Authentification
 # ---------------------------------------------------------------------------
 LOGIN_URL = "quiz:login"
-LOGIN_REDIRECT_URL = "quiz:ai_home"
+LOGIN_REDIRECT_URL = "quiz:index"
 LOGOUT_REDIRECT_URL = "quiz:index"
 
 AUTH_PASSWORD_VALIDATORS = [
