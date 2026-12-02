@@ -97,8 +97,16 @@ class GenerationTests(TestCase):
         self.assertEqual(len(questions), 2)
         self.assertEqual(questions[0]["correct"], "a")
         self.assertEqual(questions[0]["source"], Question.Source.AI)
+        self.assertEqual(questions[0]["theme"], "Géographie")
         self.assertTrue(questions[0]["is_active"])
         self.assertIn("Géographie", call.call_args.args[0])
+
+    def test_blank_theme_is_saved_as_culture_generale(self):
+        raw = json.dumps([SAMPLE_QUESTION])
+        with patch("quiz.ai._call_gemini", return_value=raw):
+            questions = ai.generate_questions("", "easy", 1)
+
+        self.assertEqual(questions[0]["theme"], "culture générale")
 
     def test_invalid_correct_choice_is_dropped(self):
         raw = json.dumps([{**SAMPLE_QUESTION, "correct": "z"}])

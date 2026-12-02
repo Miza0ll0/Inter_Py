@@ -69,8 +69,9 @@ valide la réponse. `quiz/ai_views.py` gère les formulaires et la session.
 L'assistant propose cinq flux :
 
 - génération de questions : le JSON est validé puis **enregistré directement**
-  en base avec `source = IA` ; le lot est mémorisé dans `ai_last_batch` pour
-  une suppression sans confirmation préalable ;
+  en base avec `source = IA` et le thème saisi (ou déduit du cours) dans
+  `Question.theme` ; le lot est mémorisé dans `ai_last_batch` pour une
+  suppression sans confirmation préalable ;
 - suppression du dernier lot généré : filtrée sur `source = IA`, donc sans
   risque pour les questions manuelles ;
 - indice sur la question en cours (stocké dans `solo_round.hint`) ;
@@ -91,6 +92,20 @@ Les vues de `quiz/incognito_views.py` sont protégées par
 questions validées, puis les vues enregistrent le tout avec
 `source = Import`. La suppression est limitée à cette origine afin de
 préserver le jeu de démonstration et les questions générées par l'IA.
+
+## Déploiement et base de données
+
+En local, l'application utilise SQLite (`db.sqlite3`) par défaut. En production,
+`DATABASE_URL` doit pointer vers PostgreSQL : le fichier `render.yaml` crée ce
+service de base et relie automatiquement l'application Render. Le domaine public
+fourni par `RENDER_EXTERNAL_HOSTNAME` est ajouté à `ALLOWED_HOSTS` et aux
+origines CSRF.
+
+SQLite n'est pas partagé avec le cloud : le disque d'un service Render est
+éphémère et `db.sqlite3` est ignoré par Git. Pour publier les données locales,
+la commande `sync_questions_from_sqlite` lit la base SQLite source et crée ou
+met à jour les questions dans la base active (PostgreSQL Render). Les comptes
+et sessions ne sont pas copiés.
 
 ## Décisions de conception
 

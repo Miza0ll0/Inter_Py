@@ -115,7 +115,9 @@ Fonctions disponibles :
 
 - **Générer des questions** : thème libre, difficulté et nombre (1 à 10). Les
   questions sont vérifiées puis **enregistrées directement dans la base** avec
-  l'origine « IA ». Case « Lancer une partie solo » pour jouer immédiatement.
+  l'origine « IA ». Le thème saisi est enregistré avec chaque question et
+  apparaît immédiatement dans les filtres de l'accueil. Case « Lancer une
+  partie solo » pour jouer immédiatement.
 - **Générer depuis un cours** : importez un PDF, DOCX, TXT ou MD ; le texte est
   extrait côté serveur et Gemini s'appuie sur ce contenu pour poser les questions.
 - **Supprimer la dernière génération** : bouton « Supprimer ces questions
@@ -182,6 +184,9 @@ python manage.py seed_questions --flush    # repart de zéro
 python manage.py migrate
 python manage.py makemigrations --check --dry-run
 
+# Copier les questions locales vers la base active (ex. PostgreSQL Render)
+python manage.py sync_questions_from_sqlite --source db.sqlite3
+
 # Tests et lint
 pytest
 ruff check .
@@ -199,7 +204,8 @@ Inter_Py/
 ├── requirements-dev.txt          # tests + lint
 ├── pyproject.toml                # Ruff + pytest
 ├── .env.example                  # variables d'environnement documentées
-├── Procfile                      # Heroku / Render
+├── Procfile                      # Heroku / Railway
+├── render.yaml                   # service Render + PostgreSQL
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .github/workflows/ci.yml      # intégration continue
@@ -229,7 +235,8 @@ Inter_Py/
 │   ├── admin.py
 │   ├── seed_data.py              # 36 questions de démonstration
 │   ├── management/commands/
-│   │   └── seed_questions.py
+│   │   ├── seed_questions.py
+│   │   └── sync_questions_from_sqlite.py
 │   ├── migrations/
 │   ├── static/quiz/
 │   │   ├── styles.css
@@ -242,7 +249,7 @@ Inter_Py/
 │   │   ├── ai.html               # assistant IA
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
-│   └── tests/                    # 138 tests
+│   └── tests/                    # 141 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -253,7 +260,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 138 tests (modèles, services, vues, IA, extraction de cours, imports, incognito)
+pytest                 # 141 tests (modèles, services, vues, IA, cours, imports, incognito)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
@@ -263,7 +270,42 @@ configuration de production puis lance les tests sur Python 3.13.
 
 ## Déploiement
 
-### PaaS (Heroku, Render, Railway…)
+### Render (recommandé)
+
+Le fichier [`render.yaml`](render.yaml) crée un service web Python et une base
+**PostgreSQL** persistante. Il configure aussi `DATABASE_URL`, les migrations
+au démarrage et les cookies sécurisés.
+
+1. Poussez le dépôt sur GitHub, puis dans Render : **New → Blueprint**.
+2. Sélectionnez le dépôt ; Render lit `render.yaml` et crée le service + la base.
+3. Renseignez `GOOGLE_API_KEY` dans les variables du service pour activer l'IA.
+4. Le domaine public Render est ajouté automatiquement à `ALLOWED_HOSTS` et
+   `CSRF_TRUSTED_ORIGINS` grâce à `RENDER_EXTERNAL_HOSTNAME`.
+
+**Important :** la base SQLite locale (`db.sqlite3`) n'est pas accessible telle
+quelle depuis Render. Le disque d'un service cloud est éphémère, et ce fichier
+est volontairement ignoré par Git. Les données doivent être copiées vers la
+base PostgreSQL. Depuis votre machine locale, avec l'URL **externe** de la base
+Render (Dashboard → base → Connect) :
+
+```powershell
+$env:DATABASE_URL="postgresql://utilisateur:mot-de-passe@hote/base"
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py sync_questions_from_sqlite --source db.sqlite3
+```
+
+La commande copie toutes les questions et leurs thèmes ; elle ne copie pas les
+comptes. Créez ensuite l'administrateur sur Render avec le Shell :
+
+```bash
+python manage.py createsuperuser
+```
+
+Pour que le serveur **local** travaille directement sur les mêmes données que
+Render, placez aussi cette URL externe dans `DATABASE_URL` du fichier `.env`
+local. Ne commitez jamais cette URL : elle contient le mot de passe de la base.
+
+### PaaS (Heroku, Railway…)
 
 Le `Procfile` contient :
 

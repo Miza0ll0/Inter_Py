@@ -104,6 +104,7 @@ def ai_generate(request):
     theme = form.cleaned_data["theme"].strip()
     if not theme and course:
         theme = f"Cours : {str(course.get('name', ''))[:100]}".strip()
+    theme = theme or "culture générale"
 
     options = {}
     if course and course.get("text"):
@@ -120,13 +121,15 @@ def ai_generate(request):
         return redirect("quiz:ai_home")
 
     created = [
-        Question.objects.create(**{**payload, "source": Question.Source.AI})
+        Question.objects.create(
+            **{**payload, "theme": theme, "source": Question.Source.AI}
+        )
         for payload in payloads
     ]
     ids = [question.pk for question in created]
     request.session[AI_LAST_BATCH_KEY] = {
         "ids": ids,
-        "theme": theme or "culture générale",
+        "theme": theme,
         "count": len(ids),
     }
     messages.success(request, f"{len(ids)} question(s) enregistrée(s) directement dans la base.")

@@ -275,7 +275,12 @@ def generate_questions(
     )
     prompt += _course_section(course_text)
     raw = _call_gemini(prompt, json_mode=True, max_tokens=2048)
-    return validate_questions(_extract_json(raw), count)
+    questions = validate_questions(_extract_json(raw), count)
+    # Le thème saisi (ou déduit du cours) est enregistré avec chaque question :
+    # il alimente ensuite les filtres et le menu de l'accueil.
+    for payload in questions:
+        payload["theme"] = topic[:100]
+    return questions
 
 
 def explain_answer(question: Question, chosen: str | None) -> str:

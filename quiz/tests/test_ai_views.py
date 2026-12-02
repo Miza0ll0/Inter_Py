@@ -40,7 +40,8 @@ class AiHomeTests(TestCase):
 @override_settings(GOOGLE_API_KEY="test-key", AI_RATE_LIMIT_PER_HOUR=100)
 class AiGenerateAndViewTests(TestCase):
     def test_generate_saves_questions_directly_in_database(self):
-        with patch("quiz.ai_views.ai.generate_questions", return_value=[SAMPLE_QUESTION]) as call:
+        payload = {**SAMPLE_QUESTION, "theme": "Géographie"}
+        with patch("quiz.ai_views.ai.generate_questions", return_value=[payload]) as call:
             response = self.client.post(
                 reverse("quiz:ai_generate"),
                 {"theme": "Géographie", "difficulty": "easy", "count": 1},
@@ -51,6 +52,7 @@ class AiGenerateAndViewTests(TestCase):
         question = Question.objects.get()
         self.assertEqual(question.source, Question.Source.AI)
         self.assertEqual(question.text, SAMPLE_QUESTION["text"])
+        self.assertEqual(question.theme, "Géographie")
         batch = self.client.session[AI_LAST_BATCH_KEY]
         self.assertEqual(batch["count"], 1)
         self.assertEqual(batch["ids"], [question.pk])

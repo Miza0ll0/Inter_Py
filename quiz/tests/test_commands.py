@@ -1,4 +1,7 @@
+import sqlite3
 from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -40,3 +43,82 @@ class SeedQuestionsCommandTests(TestCase):
 
         self.assertEqual(Question.objects.count(), len(QUESTIONS))
         self.assertFalse(Question.objects.filter(text="Question personnalisée ?").exists())
+
+
+class SyncQuestionsCommandTests(TestCase):
+    def make_source(self, directory: str) -> Path:
+        source = Path(directory) / "db.sqlite3"
+        connection = sqlite3.connect(source)
+        try:
+            with connection:
+                connection.execute(
+                    """
+                    CREATE TABLE quiz_question (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        text TEXT NOT NULL,
+                        choice_a TEXT NOT NULL,
+                        choice_b TEXT NOT NULL,
+                        choice_c TEXT NOT NULL DEFAULT '',
+                        choice_d TEXT NOT NULL DEFAULT '',
+                        correct TEXT NOT NULL,
+                        theme TEXT NOT NULL DEFAULT '',
+                        difficulty TEXT NOT NULL DEFAULT 'medium',
+                        explanation TEXT NOT NULL DEFAULT '',
+                        is_active INTEGER NOT NULL DEFAULT 1,
+                        source TEXT NOT NULL DEFAULT 'manual'
+                    )
+                    """
+                )
+                connection.execute(
+                    """
+                    INSERT INTO quiz_question (
+                        text, choice_a, choice_b, choice_c, choice_d, correct,
+                        theme, difficulty, explanation, is_active, source
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        "Question locale ?",
+                        "Oui",
+                        "Non",
+                        "",
+                        "",
+                        "a",
+                        "Réseaux",
+                        "hard",
+                        "Parce que le réseau.",
+                        1,
+                        "ai",
+                    ),
+                )
+        finally:
+            connection.close()
+        return source
+
+    def test_copies_questions_and_themes_from_sqlite(self):
+        with TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            call_command(
+                "sync_questions_from_sqlite",
+                "--source",
+                str(source),
+                stdout=StringIO(),
+            )
+
+        question = Question.objects.get(text="Question locale ?")
+        self.assertEqual(question.theme, "Réseaux")
+        self.assertEqual(question.difficulty, Question.Difficulty.HARD)
+        self.assertEqual(question.source, Question.Source.AI)
+        self.assertTrue(question.is_active)
+
+    def test_dry_run_does_not_write(self):
+        with TemporaryDirectory() as directory:
+            source = self.make_source(directory)
+            call_command(
+                "sync_questions_from_sqlite",
+                "--source",
+                str(source),
+                "--dry-run",
+                stdout=StringIO(),
+            )
+
+        self.assertFalse(Question.objects.filter(text="Question locale ?").exists())

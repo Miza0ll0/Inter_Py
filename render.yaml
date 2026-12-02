@@ -1,0 +1,40 @@
+# Blueprint Render : service web + base PostgreSQL persistante.
+# Le plan gratuit peut évoluer côté Render ; adaptez `plan` si nécessaire.
+services:
+  - type: web
+    name: quiz-interactif
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput --settings=quizsite.settings.prod
+    startCommand: python manage.py migrate --noinput --settings=quizsite.settings.prod && gunicorn quizsite.wsgi --log-file -
+    healthCheckPath: /healthz/
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: quizsite.settings.prod
+      - key: SECRET_KEY
+        generateValue: true
+      # Render ajoute automatiquement RENDER_EXTERNAL_HOSTNAME à ALLOWED_HOSTS.
+      - key: ALLOWED_HOSTS
+        value: localhost,127.0.0.1
+      - key: DATABASE_URL
+        fromDatabase:
+          name: quiz-db
+          property: connectionString
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: GOOGLE_AI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: AI_RATE_LIMIT_PER_HOUR
+        value: "30"
+      - key: SECURE_SSL_REDIRECT
+        value: "True"
+      - key: SESSION_COOKIE_SECURE
+        value: "True"
+      - key: CSRF_COOKIE_SECURE
+        value: "True"
+
+databases:
+  - name: quiz-db
+    plan: free
+    databaseName: quiz
+    user: quiz

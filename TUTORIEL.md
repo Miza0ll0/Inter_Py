@@ -624,7 +624,8 @@ jamais envoyée au navigateur.
 L'assistant permet de :
 
 - générer des questions sur un thème libre : elles sont validées puis enregistrées
-  directement dans la base (origine « IA »), sans étape d'import ;
+  directement dans la base (origine « IA »), sans étape d'import ; le thème saisi
+  est enregistré avec chaque question et apparaît dans les filtres de l'accueil ;
 - supprimer le dernier lot généré depuis la page IA ;
 - demander un indice pendant une partie solo ;
 - approfondir la recherche de la bonne réponse après une erreur, même sur une
@@ -642,6 +643,14 @@ lancées depuis l'IA.
 La zone « incognito » (`/incognito/`) est cachée de la navigation publique et
 réservée aux comptes `is_staff` : elle permet d'ajouter ou d'importer des
 questions (CSV/JSON) et de supprimer les questions importées.
+
+### Déploiement Render et données locales
+
+Le fichier `render.yaml` crée un service web et une base PostgreSQL. La base
+SQLite locale n'est pas accessible directement depuis Render : pour transférer
+les questions et leurs thèmes, utilisez l'URL externe PostgreSQL de Render puis
+la commande `sync_questions_from_sqlite` (voir le README). Les comptes doivent
+être recréés sur Render avec `createsuperuser`.
 
 ---
 

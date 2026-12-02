@@ -21,10 +21,24 @@ if not SECRET_KEY:
     )
 
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
+
+# Render fournit automatiquement le domaine public du service. On l'ajoute
+# sans obliger à dupliquer l'URL dans ALLOWED_HOSTS, et on autorise les POST
+# CSRF depuis ce domaine HTTPS.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
 if not ALLOWED_HOSTS:
     raise ImproperlyConfigured(
         "La variable d'environnement ALLOWED_HOSTS est obligatoire en production."
     )
+
+CSRF_TRUSTED_ORIGINS = list(CSRF_TRUSTED_ORIGINS)  # noqa: F405
+if RENDER_EXTERNAL_HOSTNAME:
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
 
 # WhiteNoise sert les fichiers statiques compressés et versionnés.
 STORAGES = {
