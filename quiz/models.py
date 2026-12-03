@@ -92,3 +92,98 @@ class Question(models.Model):
 
     def __str__(self) -> str:
         return f"{self.text[:50]}…" if len(self.text) > 50 else self.text
+
+
+class OnlineDuel(models.Model):
+    """Duel en ligne entre deux comptes, persisté en base.
+
+    Contrairement au duel local stocké en session, l'état doit être partagé
+    entre deux navigateurs. Les scores et les bonnes réponses ne sont exposés
+    qu'une fois la partie terminée.
+    """
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "En attente d'un adversaire"
+        ACTIVE = "active", "En cours"
+        FINISHED = "finished", "Terminée"
+
+    code = models.CharField("code", max_length=8, unique=True)
+    host = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="créateur",
+        on_delete=models.CASCADE,
+        related_name="hosted_online_duels",
+    )
+    guest = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="adversaire",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="joined_online_duels",
+    )
+    theme = models.CharField("thème", max_length=100, blank=True)
+    question_ids = models.JSONField("questions", default=list)
+    status = models.CharField(
+        "statut",
+        max_length=10,
+        choices=Status.choices,
+        default=Status.WAITING,
+    )
+    current_index = models.PositiveIntegerField("question courante", default=0)
+    created_at = models.DateTimeField("créée le", auto_now_add=True)
+    started_at = models.DateTimeField("démarrée le", null=True, blank=True)
+    finished_at = models.DateTimeField("terminée le", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "duel en ligne"
+        verbose_name_plural = "duels en ligne"
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["status", "created_at"], name="quiz_online_status_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Duel {self.code} ({self.get_status_display()})"
+
+    def is_participant(self, user) -> bool:
+        user_id = getattr(user, "pk", None)
+        return bool(user_id) and user_id in {self.host_id, self.guest_id}
+
+
+class OnlineDuelAnswer(models.Model):
+    """Réponse d'un joueur à une question d'un duel en ligne."""
+
+    duel = models.ForeignKey(
+        OnlineDuel,
+        verbose_name="duel",
+        on_delete=models.CASCADE,
+        related_name="answers",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="joueur",
+        on_delete=models.CASCADE,
+        related_name="online_duel_answers",
+    )
+    question = models.ForeignKey(
+        Question,
+        verbose_name="question",
+        on_delete=models.CASCADE,
+        related_name="online_duel_answers",
+    )
+    choice = models.CharField("réponse", max_length=1)
+    answered_at = models.DateTimeField("répondue le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "réponse de duel en ligne"
+        verbose_name_plural = "réponses de duel en ligne"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("duel", "user", "question"),
+                name="quiz_unique_online_answer",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} — {self.duel.code} — {self.choice}"

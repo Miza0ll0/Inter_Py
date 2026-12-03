@@ -1,7 +1,7 @@
 from django.contrib.auth import views as django_auth_views
 from django.urls import path
 
-from . import ai_views, auth_views, incognito_views, views
+from . import ai_views, auth_views, incognito_views, online_views, views
 
 app_name = "quiz"
 
@@ -12,6 +12,20 @@ urlpatterns = [
     path("round/next/", views.quiz_round_next, name="quiz_round_next"),
     path("duel/", views.start_duel, name="start_duel"),
     path("duel/play/", views.duel_play, name="duel_play"),
+    # Duel en ligne (deux comptes, état partagé en base)
+    path("duel/online/create/", online_views.create_duel, name="online_duel_create"),
+    path("duel/online/join/", online_views.join_duel, name="online_duel_join"),
+    path(
+        "duel/online/<str:code>/state/",
+        online_views.duel_state,
+        name="online_duel_state",
+    ),
+    path(
+        "duel/online/<str:code>/answer/",
+        online_views.duel_answer,
+        name="online_duel_answer",
+    ),
+    path("duel/online/<str:code>/", online_views.duel_room, name="online_duel_room"),
     # Comptes
     path(
         "connexion/",

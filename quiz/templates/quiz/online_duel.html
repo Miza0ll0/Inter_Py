@@ -1,0 +1,223 @@
+{% extends 'quiz/base.html' %}
+{% load static %}
+
+{% block title %}Duel en ligne — Quiz interactif{% endblock %}
+
+{% block extra_head %}
+  {% if state.status == 'waiting' or state.answered %}
+    <noscript><meta http-equiv="refresh" content="3"></noscript>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <section
+    class="panel online-duel"
+    data-online-duel
+    data-state-url="{% url 'quiz:online_duel_state' state.code %}"
+  >
+    <div class="online-duel-head">
+      <div>
+        <span class="eyebrow">Duel en ligne</span>
+        <h2>
+          {% if state.status == 'waiting' %}
+            Salon en attente
+          {% elif state.status == 'finished' %}
+            Duel terminé
+          {% else %}
+            Duel en cours
+          {% endif %}
+        </h2>
+        <p class="muted">
+          {% if state.status == 'finished' %}
+            Les scores et les corrections sont maintenant révélés.
+          {% elif state.status == 'waiting' %}
+            Partagez le code ci-dessous avec votre adversaire.
+          {% else %}
+            Répondez à chaque question : le score et les bonnes réponses restent
+            cachés jusqu'à la fin.
+          {% endif %}
+        </p>
+      </div>
+      <div class="online-code">
+        <span class="eyebrow">Code du duel</span>
+        <strong>{{ state.code }}</strong>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          data-copy-code
+          data-copy-value="{{ state.code }}"
+        >
+          Copier
+        </button>
+      </div>
+    </div>
+
+    <div class="online-players">
+      <div class="online-player {% if state.is_host %}is-me{% endif %}">
+        <span class="avatar" aria-hidden="true">{{ state.host_name|first|upper }}</span>
+        <div>
+          <strong>{{ state.host_name }}</strong>
+          <span>{% if state.is_host %}Vous · créateur{% else %}Créateur{% endif %}</span>
+        </div>
+      </div>
+      <div class="online-player {% if not state.is_host and state.guest_name %}is-me{% endif %}">
+        {% if state.guest_name %}
+          <span class="avatar" aria-hidden="true">{{ state.guest_name|first|upper }}</span>
+          <div>
+            <strong>{{ state.guest_name }}</strong>
+            <span>{% if not state.is_host %}Vous · adversaire{% else %}Adversaire{% endif %}</span>
+          </div>
+        {% else %}
+          <span class="avatar avatar-empty" aria-hidden="true">?</span>
+          <div>
+            <strong>En attente</strong>
+            <span>Adversaire</span>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if state.status == 'waiting' %}
+      <div class="turn-banner online-waiting">
+        <p class="muted">En attente d'un adversaire…</p>
+        <p class="turn-player">Code : {{ state.code }}</p>
+        <p class="muted">
+          La page se met à jour automatiquement dès qu'un joueur rejoint le salon.
+        </p>
+      </div>
+
+    {% elif state.status == 'active' %}
+      {% if state.question %}
+        <div class="online-progress">
+          <span class="eyebrow">Question {{ state.question_number }} / {{ state.total }}</span>
+          <span class="muted">Thème : {{ state.theme }}</span>
+        </div>
+        <div
+          class="progress-bar"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="{{ state.total }}"
+          aria-valuenow="{{ state.question_number }}"
+        >
+          <div class="progress-fill" style="width: {% widthratio state.question_number state.total 100 %}%"></div>
+        </div>
+
+        {% if state.answered %}
+          <div class="turn-banner">
+            <p class="muted">Réponse enregistrée</p>
+            <p class="turn-player">{{ state.my_choice_label }}</p>
+            {% if state.opponent_answered %}
+              <p class="muted">Les deux réponses sont enregistrées. Passage à la suite…</p>
+            {% else %}
+              <p class="muted">En attente de la réponse de votre adversaire…</p>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="muted">
+            Le score et la bonne réponse seront révélés à la fin de la partie.
+          </p>
+          {% if state.opponent_answered %}
+            <div class="turn-banner">
+              <p class="muted">Votre adversaire a déjà répondu. À vous de jouer.</p>
+            </div>
+          {% endif %}
+
+          <form method="post" action="{% url 'quiz:online_duel_answer' state.code %}" data-quiz-form>
+            {% csrf_token %}
+            <input type="hidden" name="question_id" value="{{ state.question.id }}">
+            <p class="question">{{ state.question.text }}</p>
+
+            <div class="choices">
+              {% for choice in state.question.choices %}
+                <label class="choice-item">
+                  <input type="radio" name="choice" value="{{ choice.key }}" required>
+                  <span>{{ choice.label }}</span>
+                </label>
+              {% endfor %}
+            </div>
+
+            <button type="submit">Valider ma réponse</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <div class="turn-banner">
+          <p class="muted">La question courante n'est plus disponible. Rechargez la page.</p>
+        </div>
+      {% endif %}
+
+    {% else %}
+      {% if state.result %}
+        <div class="scores scores-final">
+          <div class="score-item">
+            <p class="score-name">{{ state.result.host.name }}</p>
+            <strong>{{ state.result.host.score }}/{{ state.total }}</strong>
+            <div class="muted">{{ state.result.host.percentage }} %</div>
+          </div>
+
+          <div class="score-verdict">
+            {% if state.result.winner == 'host' %}
+              <p class="win">{{ state.result.host.name }} gagne !</p>
+            {% elif state.result.winner == 'guest' %}
+              <p class="win">{{ state.result.guest.name }} gagne !</p>
+            {% else %}
+              <p class="muted">Égalité !</p>
+            {% endif %}
+          </div>
+
+          <div class="score-item">
+            <p class="score-name">{{ state.result.guest.name }}</p>
+            <strong>{{ state.result.guest.score }}/{{ state.total }}</strong>
+            <div class="muted">{{ state.result.guest.percentage }} %</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <a class="btn btn-primary" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
+          <a class="btn btn-ghost" href="{% url 'quiz:index' %}#modes">Créer un autre duel</a>
+        </div>
+
+        <h3 class="online-review-title">Correction et réponses</h3>
+        <ol class="online-review">
+          {% for item in state.result.review %}
+            <li class="online-review-item">
+              <p class="question">{{ item.text }}</p>
+              <p class="muted">Bonne réponse : <strong>{{ item.correct_label }}</strong></p>
+              {% if item.explanation %}
+                <p class="explanation">{{ item.explanation }}</p>
+              {% endif %}
+
+              <div class="grid-2 online-answer-grid">
+                <div class="online-answer">
+                  <span class="eyebrow">{{ state.result.host.name }}</span>
+                  {% if item.host_answer.choice %}
+                    <p class="{% if item.host_answer.is_correct %}answer-correct{% else %}answer-wrong{% endif %}">
+                      {{ item.host_answer.label }}
+                    </p>
+                  {% else %}
+                    <p class="muted">Pas de réponse</p>
+                  {% endif %}
+                </div>
+                <div class="online-answer">
+                  <span class="eyebrow">{{ state.result.guest.name }}</span>
+                  {% if item.guest_answer.choice %}
+                    <p class="{% if item.guest_answer.is_correct %}answer-correct{% else %}answer-wrong{% endif %}">
+                      {{ item.guest_answer.label }}
+                    </p>
+                  {% else %}
+                    <p class="muted">Pas de réponse</p>
+                  {% endif %}
+                </div>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+    {% endif %}
+  </section>
+
+  {{ state|json_script:"online-duel-state" }}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'quiz/online_duel.js' %}" defer></script>
+{% endblock %}

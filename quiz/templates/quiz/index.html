@@ -151,9 +151,51 @@
         </div>
       </details>
 
-      <details class="mode-card mode-card-ai reveal" name="quiz-mode">
+      <details class="mode-card mode-card-online reveal" name="quiz-mode">
         <summary>
           <span class="mode-index" aria-hidden="true">03</span>
+          <span class="mode-title">
+            <strong>Duel en ligne</strong>
+            <small>Un code à partager, deux comptes, révélation à la fin</small>
+          </span>
+          <span class="mode-chevron" aria-hidden="true">›</span>
+        </summary>
+        <div class="mode-body">
+          <p class="muted">
+            Créez un salon, partagez son code à un ami connecté, puis répondez
+            chacun de votre côté. Les scores et les bonnes réponses restent
+            cachés jusqu'à la fin de la partie.
+          </p>
+          <div class="grid-2">
+            <form method="post" action="{% url 'quiz:online_duel_create' %}" class="stack">
+              {% csrf_token %}
+              <div class="form-group">
+                <label for="{{ online_form.theme.id_for_label }}">Créer un duel</label>
+                {{ online_form.theme }}
+                {{ online_form.theme.errors }}
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Créer le salon</button>
+            </form>
+            <form method="post" action="{% url 'quiz:online_duel_join' %}" class="stack">
+              {% csrf_token %}
+              <div class="form-group">
+                <label for="{{ online_join_form.code.id_for_label }}">Rejoindre avec un code</label>
+                {{ online_join_form.code }}
+                {{ online_join_form.code.errors }}
+              </div>
+              <button type="submit" class="btn btn-ghost btn-block">Rejoindre le duel</button>
+            </form>
+          </div>
+          <p class="muted online-note">
+            Le duel en ligne utilise les questions publiques, sans chrono :
+            chaque joueur avance à son rythme.
+          </p>
+        </div>
+      </details>
+
+      <details class="mode-card mode-card-ai reveal" name="quiz-mode">
+        <summary>
+          <span class="mode-index" aria-hidden="true">04</span>
           <span class="mode-title">
             <strong>Assistant IA</strong>
             <small>Cours importés, questions, indices et révisions</small>

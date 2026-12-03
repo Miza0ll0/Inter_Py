@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Question
+from .models import OnlineDuel, OnlineDuelAnswer, Question
 
 
 @admin.register(Question)
@@ -62,3 +62,27 @@ class QuestionAdmin(admin.ModelAdmin):
     @admin.display(description="Question", ordering="text")
     def short_text(self, obj: Question) -> str:
         return obj.text[:60]
+
+
+class OnlineDuelAnswerInline(admin.TabularInline):
+    model = OnlineDuelAnswer
+    extra = 0
+    readonly_fields = ("user", "question", "choice", "answered_at")
+    can_delete = False
+
+
+@admin.register(OnlineDuel)
+class OnlineDuelAdmin(admin.ModelAdmin):
+    list_display = (
+        "code",
+        "host",
+        "guest",
+        "theme",
+        "status",
+        "current_index",
+        "created_at",
+    )
+    list_filter = ("status", "theme")
+    search_fields = ("code", "host__username", "guest__username", "theme")
+    readonly_fields = ("code", "created_at", "started_at", "finished_at")
+    inlines = (OnlineDuelAnswerInline,)

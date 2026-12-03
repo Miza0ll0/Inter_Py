@@ -9,7 +9,12 @@ Navigateur
 quizsite.urls ──┬─► quiz.views ──► quiz.services ──► quiz.models (ORM)
                 │        │                 │
                 │        │                 └── sélection, scores, minuteur
-                │        └── session Django (état de la partie)
+                │        └── session Django (état de la partie locale)
+                │
+                ├─► quiz.online_views ──► quiz.online ──► quiz.models (ORM)
+                │        │                   │
+                │        │                   └── OnlineDuel / OnlineDuelAnswer
+                │        └── polling HTTP de l'état partagé
                 │
                 ├─► quiz.ai_views ──► quiz.ai ──► API Gemini (HTTPS, serveur)
                 │        │               │
@@ -59,6 +64,39 @@ passer par WebSockets.
 
 Le duel suit le même principe : chaque réponse fait avancer le tour, et
 l'index n'avance qu'après la réponse du joueur 2.
+
+## Duel en ligne
+
+Le duel local ne peut pas être réutilisé tel quel : son état vit dans une seule
+session Django. Pour deux comptes et deux navigateurs, `quiz/models.py` ajoute
+`OnlineDuel` (code de salon, participants, questions, statut, index) et
+`OnlineDuelAnswer` (une réponse unique par joueur et par question).
+
+Le déroulement est le suivant :
+
+1. le joueur A crée un salon avec un thème ; un code court et non ambigu est
+   généré (`ABC123`, sans `O/0` ni `I/1`) ;
+2. le joueur B rejoint le salon avec ce code ; le duel passe de `waiting` à
+   `active` ;
+3. chaque joueur répond à la question courante depuis son propre compte. Une
+   réponse n'avance pas l'index : il faut que les deux aient répondu ;
+4. quand les deux réponses sont enregistrées, l'index avance sous verrou
+   `select_for_update` pour éviter un double passage ; à la dernière question,
+   le duel passe à `finished` ;
+5. les scores et la correction complète ne sont calculés et exposés qu'à ce
+   moment-là (`quiz/online.py::state_for`).
+
+La vue de salon est rendue côté serveur. Un script (`online_duel.js`) interroge
+`/duel/online/<code>/state/` toutes les 1,8 s et recharge la page quand
+l'adversaire répond. Sans JavaScript, une balise `<noscript>` recharge la page
+toutes les 3 s. Ce choix évite Channels/Redis : il fonctionne avec gunicorn et
+plusieurs workers sur Render. Le compromis est une latence de synchronisation
+d'environ deux secondes, sans temps réel strict.
+
+Pour ne pas exposer les questions IA privées d'un compte à l'autre, la création
+du salon ne tire que des questions publiques (`services.pick_question_ids(...,
+user=None)`). Le duel en ligne n'utilise pas le chronomètre : chaque joueur
+répond à son rythme, puis les deux passent à la question suivante.
 
 ## Assistant IA
 

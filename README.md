@@ -3,18 +3,23 @@
 </p>
 # Quiz interactif — Django
 
-Application de quiz en français avec deux modes de jeu : **solo** et **duel**.
-Chaque question est corrigée et expliquée, avec un chronomètre configurable.
-L'accueil propose un menu interactif et un assistant IA pour réviser.
+Application de quiz en français avec trois modes de jeu : **solo**, **duel local**
+et **duel en ligne**. Chaque question est corrigée et expliquée, avec un
+chronomètre configurable. L'accueil propose un menu interactif et un assistant
+IA pour réviser.
 
 ## Fonctionnalités
 
 - **Mode solo** : 10 questions aléatoires, correction immédiate, score final.
-- **Mode duel** : deux joueurs répondent à tour de rôle sur les mêmes questions.
-- **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au lancement.
+- **Mode duel local** : deux joueurs répondent à tour de rôle sur le même écran.
+- **Duel en ligne** : un joueur crée un salon et partage un code, l'autre le
+  rejoint depuis son propre compte. Les deux répondent à leur rythme ; les
+  scores et les bonnes réponses ne sont révélés qu'à la fin.
+- **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au
+  lancement des parties solo et duel local.
 - **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
 - **Accueil interactif** : tableau de bord bleu nuit à typographie éditoriale,
-  cartes dépliables pour le solo, le duel et l'assistant IA.
+  cartes dépliables pour le solo, le duel, le duel en ligne et l'assistant IA.
 - **Comptes joueurs** : inscription ouverte, connexion et déconnexion ; l'accueil
   et toutes les parties exigent un compte. Chaque compte possède un historique IA
   privé, tandis que le personnel voit tout.
@@ -36,6 +41,7 @@ L'accueil propose un menu interactif et un assistant IA pour réviser.
 | Base de données | SQLite en local, PostgreSQL en production |
 | Fichiers statiques | WhiteNoise |
 | Serveur d'application | Gunicorn (WSGI) |
+| Duel en ligne | État partagé en base + polling HTTP, sans Redis ni WebSocket |
 | Assistant IA | Google Gemini (REST, sans SDK supplémentaire) |
 | Extraction de cours | `pypdf` pour les PDF, XML OpenXML pour les DOCX |
 | Tests | pytest + pytest-django |
@@ -248,9 +254,11 @@ Inter_Py/
 │   └── asgi.py
 │
 ├── quiz/                         # application métier
-│   ├── models.py                 # Question
-│   ├── forms.py                  # formulaires de jeu et d'IA
-│   ├── services.py               # logique des parties (solo / duel)
+│   ├── models.py                 # Question, OnlineDuel, OnlineDuelAnswer
+│   ├── forms.py                  # formulaires de jeu, duel en ligne et IA
+│   ├── services.py               # logique des parties locales (solo / duel)
+│   ├── online.py                 # logique du duel en ligne (état en base)
+│   ├── online_views.py           # vues du duel en ligne
 │   ├── ai.py                     # client Gemini + validation des réponses
 │   ├── ai_views.py               # vues de l'assistant IA
 │   ├── auth_views.py             # inscription et déconnexion
@@ -270,18 +278,20 @@ Inter_Py/
 │   │   ├── styles.css
 │   │   ├── app.css                # thème sombre moderne
 │   │   ├── app.js                 # menu mobile, animations, mots de passe
+│   │   ├── online_duel.js         # polling de l'état du duel en ligne
 │   │   └── timer.js
 │   ├── templates/quiz/
 │   │   ├── base.html
 │   │   ├── index.html
 │   │   ├── round.html
 │   │   ├── duel.html
+│   │   ├── online_duel.html       # salon, partie et résultats en ligne
 │   │   ├── ai.html               # assistant IA
 │   │   ├── ai_history.html       # historique personnel
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
 │   ├── templates/registration/   # connexion / inscription
-│   └── tests/                    # 164 tests
+│   └── tests/                    # 191 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -292,7 +302,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 164 tests (modèles, services, vues, comptes, IA, cours, imports, incognito)
+pytest                 # 191 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
@@ -386,8 +396,9 @@ Le service `web` exécute les migrations au démarrage et utilise PostgreSQL.
 1. **Persister les parties** : modèles `Game`, `GameQuestion` et `Answer` pour
    un historique et un classement global.
 2. **Comptes joueurs** : profils, avatars et statistiques personnelles.
-3. **Duel en ligne réel** : Django Channels + Redis pour deux navigateurs
-   distincts (le duel actuel se joue sur le même écran).
+3. **Duel en ligne temps réel** : Django Channels + Redis pour remplacer le
+   polling HTTP actuel par des WebSockets (le duel en ligne fonctionne déjà
+   entre deux comptes/navigateurs).
 4. **API REST** : Django REST Framework pour une application mobile.
 5. **Mode entraînement** : révision par thème et répétition espacée.
 6. **Accessibilité** : audit WCAG, navigation clavier, contrastes.

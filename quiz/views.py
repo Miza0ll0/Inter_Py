@@ -11,7 +11,12 @@ from .constants import (
     TIMER_PREFERENCE_KEY,
     timer_seconds,
 )
-from .forms import StartDuelForm, StartRoundForm
+from .forms import (
+    OnlineDuelCreateForm,
+    OnlineDuelJoinForm,
+    StartDuelForm,
+    StartRoundForm,
+)
 from .models import Question
 
 
@@ -40,6 +45,7 @@ def _remember_timer(request, choice: str) -> None:
 def index(request):
     preference = request.session.get(TIMER_PREFERENCE_KEY, TIMER_DEFAULT)
     themes = services.available_themes(request.user)
+    online_themes = services.available_themes(None)
     return render(
         request,
         "quiz/index.html",
@@ -48,6 +54,10 @@ def index(request):
             "themes": themes,
             "solo_form": StartRoundForm(themes=themes, initial={"timer": preference}),
             "duel_form": StartDuelForm(themes=themes, initial={"timer": preference}),
+            "online_form": OnlineDuelCreateForm(
+                themes=online_themes, auto_id="id_online_create_%s"
+            ),
+            "online_join_form": OnlineDuelJoinForm(auto_id="id_online_join_%s"),
         },
     )
 

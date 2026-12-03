@@ -51,6 +51,47 @@ class StartDuelForm(StartRoundForm):
         return cleaned_data
 
 
+class OnlineDuelCreateForm(forms.Form):
+    """Création d'un salon de duel en ligne (questions publiques)."""
+
+    theme = forms.ChoiceField(label="Thème", required=False)
+
+    def __init__(self, *args, themes=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["theme"].choices = [
+            ("", "Tous les thèmes"),
+            *[(theme, theme) for theme in themes],
+        ]
+
+
+class OnlineDuelJoinForm(forms.Form):
+    """Rejoindre un duel en ligne avec le code partagé par le créateur."""
+
+    code = forms.CharField(
+        label="Code du duel",
+        max_length=8,
+        min_length=4,
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "Ex. ABC123",
+                "autocomplete": "off",
+                "autocapitalize": "characters",
+                "spellcheck": "false",
+            }
+        ),
+    )
+
+    def clean_code(self):
+        code = "".join(
+            character
+            for character in self.cleaned_data["code"].upper()
+            if character.isalnum()
+        )
+        if len(code) < 4:
+            raise forms.ValidationError("Le code doit contenir au moins 4 caractères.")
+        return code
+
+
 class AiGenerateForm(forms.Form):
     """Demande de génération de questions directement enregistrées en base."""
 
