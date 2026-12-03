@@ -88,11 +88,10 @@ def join_duel(code: str, user) -> OnlineDuel:
 
     with transaction.atomic():
         try:
-            duel = (
-                OnlineDuel.objects.select_for_update()
-                .select_related("host", "guest")
-                .get(code=normalized)
-            )
+            # Pas de select_related("guest") ici : guest est nullable et
+            # PostgreSQL refuse FOR UPDATE sur le côté nullable d'un LEFT OUTER
+            # JOIN (SQLite, utilisé en local, ne le détecte pas).
+            duel = OnlineDuel.objects.select_for_update().get(code=normalized)
         except OnlineDuel.DoesNotExist as exc:
             raise OnlineDuelError("Aucun duel ne correspond à ce code.") from exc
 
@@ -134,11 +133,10 @@ def submit_answer(duel: OnlineDuel, user, question_id, choice) -> OnlineDuel:
     choice = str(choice or "").strip().lower()
 
     with transaction.atomic():
-        locked = (
-            OnlineDuel.objects.select_for_update()
-            .select_related("host", "guest")
-            .get(pk=duel.pk)
-        )
+        # Même précaution que dans join_duel : pas de select_related("guest")
+        # avec select_for_update(), interdit sur PostgreSQL à cause du join
+        # externe nullable.
+        locked = OnlineDuel.objects.select_for_update().get(pk=duel.pk)
         if not locked.is_participant(user):
             raise OnlineDuelError("Vous ne participez pas à ce duel.")
         if locked.status != OnlineDuel.Status.ACTIVE:

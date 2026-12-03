@@ -1,7 +1,10 @@
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
 
+from quiz import online
 from quiz.models import OnlineDuel, OnlineDuelAnswer, Question
 
 from .factories import create_question
@@ -183,6 +186,26 @@ class OnlineDuelJoinTests(OnlineDuelTestMixin, TestCase):
 
         self.assertRedirects(response, self.room_url(duel))
 
+    def test_join_lock_avoids_nullable_outer_join(self):
+        """PostgreSQL refuse FOR UPDATE sur le côté nullable d'un LEFT JOIN.
+
+        SQLite ne reproduit pas l'erreur, donc on vérifie ici que la requête
+        verrouillée n'utilise pas select_related (qui joint guest, nullable).
+        """
+        duel = self.make_duel(with_guest=False)
+        captured = {}
+        original = OnlineDuel.objects.select_for_update
+
+        def capture(*args, **kwargs):
+            queryset = original(*args, **kwargs)
+            captured["queryset"] = queryset
+            return queryset
+
+        with mock.patch.object(OnlineDuel.objects, "select_for_update", capture):
+            online.join_duel(duel.code, self.guest)
+
+        self.assertFalse(captured["queryset"].query.select_related)
+
 
 class OnlineDuelRoomTests(OnlineDuelTestMixin, TestCase):
     def test_waiting_room_shows_shared_code(self):
@@ -300,6 +323,22 @@ class OnlineDuelAnswerTests(OnlineDuelTestMixin, TestCase):
         self.assertContains(room, "Réponse enregistrée")
         self.assertContains(room, "En attente de la réponse de votre adversaire")
         self.assertNotContains(room, "Bonne réponse :")
+
+    def test_answer_lock_avoids_nullable_outer_join(self):
+        """Même précaution que pour join_duel sous PostgreSQL."""
+        duel = self.make_duel(status=OnlineDuel.Status.ACTIVE)
+        captured = {}
+        original = OnlineDuel.objects.select_for_update
+
+        def capture(*args, **kwargs):
+            queryset = original(*args, **kwargs)
+            captured["queryset"] = queryset
+            return queryset
+
+        with mock.patch.object(OnlineDuel.objects, "select_for_update", capture):
+            online.submit_answer(duel, self.host, self.q1.pk, "a")
+
+        self.assertFalse(captured["queryset"].query.select_related)
 
     def test_second_answer_advances_to_next_question(self):
         duel = self.make_duel(status=OnlineDuel.Status.ACTIVE)

@@ -291,7 +291,7 @@ Inter_Py/
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
 │   ├── templates/registration/   # connexion / inscription
-│   └── tests/                    # 191 tests
+│   └── tests/                    # 193 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -302,7 +302,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 191 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
+pytest                 # 193 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
