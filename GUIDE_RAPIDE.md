@@ -1,379 +1,416 @@
-# 🚀 Guide Rapide: Comment fonctionne le Quiz
+# 🚀 Guide rapide — Quiz interactif
 
-Une explication super simple et visuelle.
+> Une explication simple et visuelle du projet, avec toutes les fonctionnalités actuelles.
 
----
+## Ce que voit l'utilisateur
 
-## 📱 Ce que voit l'utilisateur
+### 1. Connexion / inscription
 
-### Étape 1: Accueil
-```
-┌─────────────────────────────┐
-│   🎯 Quiz Interactive       │
-├─────────────────────────────┤
-│ 🎯 Mode Solo                │
-│ Testez vos connaissances    │
-│ [Choisir un thème ▼]        │
-│ [Démarrer le quiz solo]     │
-│                             │
-│ ⚔️ Mode Duel                │
-│ Affrontez un adversaire     │
-│ [Joueur 1: ______]          │
-│ [Joueur 2: ______]          │
-│ [Choisir un thème ▼]        │
-│ [Démarrer le duel]          │
-└─────────────────────────────┘
+L'accès au site est réservé aux comptes connectés.
+
+```text
+┌──────────────────────────────────────────┐
+│  Quiz INTERACTIF                         │
+├──────────────────────────────────────────┤
+│  Connexion                               │
+│  [ Nom d'utilisateur ]                   │
+│  [ Mot de passe      ]                   │
+│  [ Se connecter ]                        │
+│                                          │
+│  Pas de compte ? [ S'inscrire ]          │
+└──────────────────────────────────────────┘
 ```
 
-### Étape 2: Question
-```
-┌─────────────────────────────┐
-│ Question 3 / 10             │
-│ ████░░░░░░░░░░░░░░░░░░░░░░ │
-│                             │
-│ ⏱️  15 (Timer circulaire)    │
-│                             │
-│ Quelle est la capitale?     │
-│ ○ Paris                     │
-│ ○ Lyon                      │
-│ ○ Marseille                 │
-│ ○ Nice                      │
-│                             │
-│ [Valider la réponse]        │
-└─────────────────────────────┘
-```
+- Inscription ouverte.
+- Après connexion, redirection vers l'accueil.
+- Les pages de jeu, l'IA et l'historique demandent un compte.
 
-### Étape 3: Feedback
-```
-┌─────────────────────────────┐
-│ Question 3 / 10             │
-│                             │
-│ Quelle est la capitale?     │
-│                             │
-│ ✓ Bonne réponse!           │
-│ Réponse: Paris              │
-│ Explication: Paris est...   │
-│                             │
-│ [Question suivante →]       │
-└─────────────────────────────┘
+### 2. Tableau de bord (accueil)
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│ Bonjour, Alice.                         [Grand logo jaune]  │
+│ 7 thèmes · chrono 15 s                    Quiz Interactif    │
+├──────────────┬──────────────┬──────────────┬────────────────┤
+│ 36 questions │ 7 thèmes     │ 2 questions  │ 10 / manche    │
+│ visibles     │ actifs       │ IA privées   │                │
+├──────────────────────────────┬───────────────────────────────┤
+│ Questions par thème          │ Difficulté                    │
+│ Géographie ███████ 7         │      [donut]                  │
+│ Histoire   ██████  6         │   Facile  12                  │
+│ Science    ██████  6         │   Moyen   18                  │
+│ ...                          │   Difficile 6                 │
+├──────────────────────────────┴───────────────────────────────┤
+│ 01 Mode solo   02 Mode duel   03 Duel en ligne   04 IA       │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-### Étape 4: Résultats
-```
-┌─────────────────────────────┐
-│ 🎉 Round terminé!           │
-│                             │
-│ Score final                 │
-│ 7/10                        │
-│ 70% de réussite             │
-│                             │
-│ [Retour à l'accueil]        │
-└─────────────────────────────┘
-```
+- Design sombre moderne « bleu nuit éditorial ».
+- Logo header jaune sur fond transparent.
+- Graphiques calculés sur les questions visibles par l'utilisateur.
+- Cartes dépliables pour lancer un mode.
 
----
+### 3. Mode solo
 
-## 🧠 Comment ça marche dans le serveur
+```text
+Question 3 / 10                 ⏱ 12 s
+████████░░░░░░░░░░░░
 
-### **Le serveur Django c'est quoi?**
+Quelle est la capitale de la France ?
+○ Paris
+○ Lyon
+○ Marseille
+○ Nice
 
-C'est comme un serveur de restaurant:
-
-```
-Toi (Client)              Django (Serveur)
-    |                           |
-    | "Je veux la question 3"   |
-    |-------------------------->|
-    |                     Cherche dans la BD
-    |                     Question 3: "Quelle capitale?"
-    |                     Rend la page HTML
-    |<-------------------------|
-    | "Voilà ta question"       |
-    | Page HTML s'affiche       |
-    |                           |
-    | Réponds: "Paris"          |
-    |-------------------------->|
-    |                     Vérifie: Paris = correct ✓
-    |                     Score = Score + 1
-    |                     Rend la page de feedback
-    |<-------------------------|
-    | "Bravo! Réponse correcte" |
+[ Valider ]    [ Demander un indice à l'IA ]
 ```
 
----
+- 10 questions par manche.
+- Correction immédiate + explication.
+- Chrono configurable : 10 s, 15 s, 30 s ou sans chrono.
+- Indice IA possible pendant la partie.
 
-## 📊 Structure simple de Django
+### 4. Mode duel local
 
-```
-Django = 3 parties
+```text
+Alice vs Bob
+Question 2 / 10      Tour : Alice
 
-1. Models (BD)           2. Views (Logique)      3. Templates (HTML)
-┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
-│ class Question   │   │ def quiz_round() │   │ <h1>Question</h1>│
-│ ├─ text          │   │  - Reçoit réponse│   │ <form>...        │
-│ ├─ choice_a      │   │  - Vérifie        │   │ {% for %}...     │
-│ ├─ correct       │   │  - Augmente score│   │ </form>          │
-│ └─ theme         │   │  - Rend template│   └──────────────────┘
-└──────────────────┘   └──────────────────┘
-        ↓                       ↓                      ↓
-   Table: quiz_question    Logique métier        Page HTML finale
-   (BD SQLite)             (Python)             (Affichée au user)
-```
+Quelle planète est la plus proche du Soleil ?
+○ Vénus
+○ Mercure
+○ Mars
+○ Terre
 
----
-
-## 🔄 Cycle d'une réponse
-
-```
-1. Utilisateur
-   ↓ Clique sur "Valider"
-2. Navigateur
-   ↓ Envoie une requête POST avec la réponse
-3. Django reçoit
-   ↓ Demande: "Est-ce que 'a' = correct?"
-4. Models.py
-   ↓ Question.objects.get(pk=1)
-   ↓ if chosen == q.correct:
-   ↓ score += 1
-5. Views.py
-   ↓ Met à jour la session
-   ↓ Rend le feedback
-6. Template
-   ↓ Crée le HTML avec le feedback
-7. Navigateur
-   ↓ Affiche "✓ Bonne réponse!"
+[ Valider ]
 ```
 
----
+- Deux joueurs sur le même écran.
+- Même plateau de questions.
+- Réponse à tour de rôle.
+- Score final affiché à la fin.
 
-## 🎲 Sélection aléatoire
+### 5. Duel en ligne
 
-### **Comment les 10 questions sont choisies?**
+```text
+Créateur                              Adversaire
+┌────────────────────────────┐      ┌──────────────────────────┐
+│ Créer un salon             │      │ Rejoindre avec un code   │
+│ Thèmes: [Science, Histoire]│      │ Code: [ P3PXE8 ]         │
+│ Chrono: [10 secondes]      │      │ [ Rejoindre le duel ]    │
+│ [ ] Utiliser mes questions │      └──────────────────────────┘
+│     IA privées             │
+│ [Créer le salon]           │
+│                            │
+│ Créer un thème avec l'IA   │
+│ Thème: Réseaux             │
+│ Difficulté: Moyen          │
+│ [Générer et créer salon]   │
+└────────────────────────────┘
 
-```
-BD: [Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, ..., Q36]
+Salon P3PXE8
+Alice ✓ répondu      Bob ⏳ en attente
 
-Code Python:
-    selected = sample([1, 2, 3, ..., 36], 10)
-    # Résultat: [7, 2, 34, 9, 15, 3, 28, 11, 5, 22]
-
-Chaque round est différent! 🎲
-```
-
----
-
-## ⏱️ Comment marche le timer?
-
-### **Dans le navigateur (JavaScript)**
-
-```javascript
-Chaque seconde:
-1. Décrémente remainingTime (15 → 14 → 13 → ... → 0)
-2. Met à jour le cercle (SVG stroke-dashoffset)
-3. Change la couleur si critique (<5 sec)
-4. Si remainingTime <= 0:
-   - Désactive le bouton
-   - Affiche "Temps écoulé..."
-   - Soumet automatiquement le formulaire
+Question 4 / 10      Thème : Science + Histoire      ⏱ 8 s
 ```
 
-### **Visuel**
+- Le joueur A crée un salon et partage le code.
+- Le joueur B rejoint avec le code.
+- Les deux répondent à la **même question courante**, chacun sur son navigateur.
+- Quand les deux ont répondu, la partie passe à la question suivante.
+- Les scores et bonnes réponses sont **cachés jusqu'à la fin**.
+- **Thèmes combinés** : plusieurs thèmes dans la même partie.
+- **Chrono personnalisable** : 10 s, 15 s, 30 s ou sans chrono.
+- **Timeout** : si le temps expire, les réponses manquantes sont enregistrées comme non-réponses et la question passe.
+- **Création IA** : génère un thème de questions, les enregistre dans l'historique privé du créateur, puis ouvre le salon.
+- **Questions IA privées** : le créateur peut choisir d'inclure ses propres questions IA.
 
+### 6. Résultats du duel en ligne
+
+```text
+Duel terminé
+
+Alice  7/10   70%        Bob  6/10   60%
+          Alice gagne !
+
+Correction
+1. Question...
+   Bonne réponse : ...
+   Alice : ✓ Paris
+   Bob   : ✗ Lyon
 ```
-15s: ◯ (cercle complet)
-10s: ◐ (3/4 du cercle)
-5s:  ◒ (1/2 du cercle, rouge ⚠️)
-0s:  ◕ (cercle vide, formulaire envoyé)
+
+- Scores, pourcentages et gagnant révélés à la fin.
+- Correction complète avec réponse de chaque joueur.
+
+## Assistant IA
+
+```text
+┌──────────────────────────────────────────┐
+│ Assistant IA                             │
+├──────────────────────────────────────────┤
+│ Importer un cours (PDF/DOCX/TXT/MD)      │
+│ [ Choisir un fichier ] [ Analyser ]      │
+│                                          │
+│ Générer des questions                    │
+│ Thème: Réseaux   Difficulté: Moyen       │
+│ Nombre: 5        [ Générer ]             │
+│                                          │
+│ Tuteur de révision                       │
+│ Vous: Explique-moi TCP/IP...             │
+│ IA: ...                                  │
+└──────────────────────────────────────────┘
 ```
 
----
+- Nécessite `GOOGLE_API_KEY` côté serveur.
+- Génération de questions enregistrées directement en base.
+- Questions IA rattachées au compte créateur (historique privé).
+- Indice pendant une partie solo.
+- Explication / recherche approfondie après une réponse.
+- Plan de révision.
+- Import de cours : texte extrait côté serveur, jamais stocké sur disque.
 
-## 🎯 Mode Solo vs Mode Duel
+## Zone incognito (staff)
 
-### **Mode Solo**
+- Réservée aux comptes `is_staff`.
+- Import CSV/JSON.
+- Ajout manuel de questions.
+- Suppression des questions importées.
+- Le personnel garde accès à l'administration Django.
 
+## 🧠 Explications ultra-simples
+
+### Le serveur Django, c'est comme un serveur de restaurant
+
+```text
+Toi (navigateur)              Django (serveur)
+      │                              │
+      │ "Je veux la question 3"      │
+      │─────────────────────────────>│
+      │                              │ cherche dans la base
+      │                              │ Question 3 : "Quelle capitale ?"
+      │                              │ construit la page HTML
+      │<─────────────────────────────│
+      │ "Voilà ta question"          │
+      │                              │
+      │ réponse : Paris              │
+      │─────────────────────────────>│
+      │                              │ vérifie : Paris = correct ✓
+      │                              │ met à jour le score
+      │<─────────────────────────────│
+      │ "Bravo ! Bonne réponse"      │
 ```
-Question 1 [User répond] → Question 2 → ... → Question 10 → Résultat
+
+### Django = 3 parties
+
+```text
+1. Models (base de données)   2. Views (logique)        3. Templates (HTML)
+┌────────────────────────┐   ┌──────────────────────┐   ┌────────────────────┐
+│ Question               │   │ quiz_round()         │   │ <h1>Question</h1>  │
+│ OnlineDuel             │   │ create_duel()        │   │ <form>...</form>   │
+│ OnlineDuelAnswer       │   │ state_for()          │   │ {% for %}...       │
+└────────────────────────┘   │ ai_generate()        │   └────────────────────┘
+           │                 │ rend le template     │            │
+           ▼                 └──────────────────────┘            ▼
+   Table SQL                      Python                 Page HTML finale
 ```
 
-Session mémoire:
+### 🔄 Cycle d'une réponse en solo
+
+```text
+1. L'utilisateur clique sur "Valider"
+2. Le navigateur envoie une requête POST avec la réponse
+3. Django vérifie le token CSRF
+4. La vue récupère la question : Question.objects.get(pk=...)
+5. Elle compare : chosen == question.correct
+6. Si correct : score += 1
+7. La session est mise à jour
+8. Le template affiche le feedback et le bouton "Question suivante"
+```
+
+### 🎲 Sélection aléatoire
+
 ```python
-session['round_qs'] = [3, 7, 12, 5, 9, 2, 15, 8, 11, 4]
-session['round_index'] = 0          # Quelle question?
-session['score'] = 0                # Combien de points?
+# questions disponibles : [1, 2, 3, ..., 36]
+selected = sample(ids, 10)
+# résultat possible : [7, 2, 34, 9, 15, 3, 28, 11, 5, 22]
 ```
 
-### **Mode Duel**
+- Chaque manche est différente.
+- Avec plusieurs thèmes en duel en ligne, les questions sont tirées dans l'union des thèmes sélectionnés.
+- Les questions IA d'un autre compte ne sont jamais incluses par défaut.
 
-```
-Question 1 [P1 répond] [P2 répond] → Question 2 → ... → Résultat
-```
+### ⏱️ Deux façons de gérer le temps
 
-Session mémoire:
-```python
-session['duel_qs'] = [3, 7, 12, 5, 9, 2, 15, 8, 11, 4]
-session['duel_index'] = 0           # Quelle question?
-session['duel_turn'] = 'p1'         # À qui de jouer?
-session['duel_scores'] = {'p1': 2, 'p2': 1}  # Score de chacun
-session['duel_players'] = {'p1': 'Alice', 'p2': 'Bob'}
-```
-
----
-
-## 🗄️ Base de données (très simple)
-
-### **Table: quiz_question**
-
-| id | text | choice_a | choice_b | choice_c | choice_d | correct | theme | difficulty | explanation |
-|----|------|----------|----------|----------|----------|---------|-------|------------|-------------|
-| 1 | Quelle est la capitale de la France? | Paris | Lyon | Marseille | Nice | a | Géographie | easy | Paris est la capitale... |
-| 2 | Quel océan est le plus grand? | Atlantique | Pacifique | Indien | Arctique | b | Géographie | easy | Le Pacifique couvre... |
-| ... | ... | ... | ... | ... | ... | ... | ... | ... | ... |
-
-**Requêtes courantes:**
-```python
-# Toutes les questions
-Question.objects.all()
-
-# Seulement Géographie
-Question.objects.filter(theme='Géographie')
-
-# Compter
-Question.objects.count()  # Affiche: 36
-
-# Obtenir une question spécifique
-q = Question.objects.get(pk=1)
-print(q.text)  # "Quelle est la capitale..."
+```text
+Solo / duel local                    Duel en ligne
+─────────────────                    ──────────────
+JS décrémente chaque seconde         Serveur calcule l'échéance
+Cercle SVG mis à jour                question_started_at + timer
+Bouton désactivé à 0                 réponse tardive refusée
+Formulaire envoyé auto               non-réponse enregistrée
+                                     question suivante automatique
 ```
 
----
+- Sans chrono, aucun délai : le joueur avance à son rythme.
+- Le chrono choisi est mémorisé pour les parties locales.
+- En ligne, le choix du chrono est stocké dans `OnlineDuel.timer_choice`.
 
-## 🎨 CSS: Comment c'est stylisé?
+### 🔐 Sécurité CSRF
 
-### **Couleurs (thème sombre)**
-
-```css
---bg: #0f1113;         /* Fond très sombre (noir) */
---panel: #141619;      /* Panel légèrement plus clair */
---text: #e6eef3;       /* Texte clair (blanc-gris) */
---accent: #6c7a89;     /* Couleur principale (gris-bleu) */
-```
-
-### **Responsive (adapté à la taille)**
-
-```css
-/* Desktop (>768px) */
-.panel { width: 800px; padding: 40px; }
-
-/* Mobile (<768px) */
-@media (max-width: 768px) {
-  .panel { width: 100%; padding: 20px; }
-}
-```
-
----
-
-## 🔐 Sécurité: CSRF Token
-
-### **Qu'est-ce que c'est?**
-
-Un token secret pour empêcher les attaques.
-
-```html
+```django
 <form method="post">
-  {% csrf_token %}  <!-- ← Token de sécurité caché -->
+  {% csrf_token %}  <!-- token caché -->
   <input type="radio" name="choice" value="a">
   <button>Valider</button>
 </form>
 ```
 
-**Sans ce token**, quelqu'un pourrait créer une fausse page pour "pirater" vos réponses.
+Sans ce token, un site tiers pourrait envoyer une requête au nom de l'utilisateur.
 
----
+### 🎓 Résumé en image
 
-## 📈 Exemple complet: Répondre à une question
-
-### **Étape par étape**
-
-```
-1. Utilisateur ouvre la page
-   ↓ Django: GET /round/
-   ↓ Views.py récupère la question 3
-   ↓ Template affiche: "Quelle est la capitale?"
-
-2. Utilisateur clique sur "Paris"
-   ↓ HTML: <input name="choice" value="a" checked>
-
-3. Utilisateur clique "Valider"
-   ↓ Django: POST /round/
-   ↓ Data: {'choice': 'a', 'csrfmiddlewaretoken': 'xxx'}
-
-4. Views.py reçoit
-   ↓ chosen = 'a'
-   ↓ q = Question.objects.get(pk=3)
-   ↓ if 'a' == q.correct:  # 'a' == 'a' = True
-   ↓ score += 1  # 2 + 1 = 3
-
-5. Session mise à jour
-   ↓ session['score'] = 3
-   ↓ session['round_index'] = 3
-
-6. Django rend le feedback
-   ↓ Template: "✓ Bonne réponse!"
-
-7. Utilisateur clique "Question suivante"
-   ↓ Views.py augmente l'index
-   ↓ Affiche la question 4
+```text
+┌────────────────────────────────────────────────┐
+│             NAVIGATEUR (client)                │
+│  pages HTML, CSS, timer JS, boutons            │
+└───────────────────────┬────────────────────────┘
+                        │ GET / POST
+┌───────────────────────▼────────────────────────┐
+│              DJANGO (serveur)                  │
+│  vues, formulaires, sessions, logique métier   │
+└───────────────────────┬────────────────────────┘
+                        │ ORM
+┌───────────────────────▼────────────────────────┐
+│              BASE DE DONNÉES                   │
+│  Question, OnlineDuel, OnlineDuelAnswer        │
+└────────────────────────────────────────────────┘
 ```
 
----
+## Comment ça marche côté serveur
 
-## 🎓 Résumé en image
-
-```
-┌─────────────────────────────────────────────┐
-│              WEB BROWSER (Client)           │
-│  ┌──────────────────────────────────────┐   │
-│  │ Page HTML rendue                     │   │
-│  │ - Questions                          │   │
-│  │ - Boutons                            │   │
-│  │ - Timer JavaScript                   │   │
-│  │ - Styles CSS                         │   │
-│  └──────────────────────────────────────┘   │
-└──────────────────────────────────────────────┘
-           ↓ GET/POST (HTTP) ↑
-┌──────────────────────────────────────────────┐
-│        DJANGO SERVER (Logique)               │
-│  ┌──────────────────────────────────────┐   │
-│  │ Views.py                             │   │
-│  │ - Reçoit requête                     │   │
-│  │ - Vérifie réponse                    │   │
-│  │ - Augmente score                     │   │
-│  │ - Rend template                      │   │
-│  └──────────────────────────────────────┘   │
-│           ↓ ORM Queries ↑                    │
-│  ┌──────────────────────────────────────┐   │
-│  │ SQLite Database                      │   │
-│  │ - Table quiz_question                │   │
-│  │ - 36 questions                       │   │
-│  │ - Thèmes, réponses, explications     │   │
-│  └──────────────────────────────────────┘   │
-└──────────────────────────────────────────────┘
+```text
+Navigateur (client)                    Django (serveur)
+      │                                      │
+      │  GET /                               │
+      │─────────────────────────────────────>│
+      │                                      │ vérifie @login_required
+      │                                      │ calcule stats dashboard
+      │                                      │ rend index.html
+      │<─────────────────────────────────────│
+      │                                      │
+      │  POST /duel/online/create/           │
+      │─────────────────────────────────────>│
+      │                                      │ valide formulaire
+      │                                      │ tire les questions
+      │                                      │ crée OnlineDuel en base
+      │<──────────────────────── redirect ───│
+      │                                      │
+      │  GET /duel/online/ABC123/state/      │
+      │─────────────────────────────────────>│ polling JS
+      │                                      │ verrouille si chrono
+      │                                      │ renvoie JSON sans score
+      │<──────────────────── JSON état ──────│
 ```
 
----
+## Structure simple
 
-## 🚀 Maintenant vous savez comment ça marche!
+```text
+quiz/
+├── models.py          # Question, OnlineDuel, OnlineDuelAnswer
+├── services.py        # logique solo / duel local / sélection questions
+├── online.py          # logique duel en ligne (état partagé en base)
+├── views.py           # vues accueil + solo + duel local
+├── online_views.py    # vues duel en ligne
+├── ai.py              # appels Gemini côté serveur
+├── ai_views.py        # vues assistant IA
+├── forms.py           # formulaires
+├── templates/quiz/    # pages HTML
+└── static/quiz/
+    ├── app.css        # thème bleu nuit éditorial + dashboard
+    ├── app.js         # interactions UI
+    └── online_duel.js # polling duel en ligne
+```
 
-**Points clés à retenir:**
+## Modèle de données (simplifié)
 
-1. **Django reçoit les requêtes** du navigateur
-2. **Views.py exécute la logique** (vérifier les réponses)
-3. **Models.py interroge la BD** (récupérer les questions)
-4. **Templates rendent du HTML** (afficher la page)
-5. **Sessions gardent en mémoire** le contexte du joueur
-6. **JavaScript gère le timer** côté navigateur
-7. **CSS stylise** avec un thème sombre
+```text
+Question
+├── text, choices, correct, explanation
+├── theme, difficulty, is_active
+├── source: manual/import/ai
+└── created_by (privé pour les questions IA)
 
-C'est l'architecture classique d'une app web moderne! 🌐
+OnlineDuel
+├── code (partagé aux joueurs)
+├── host, guest
+├── themes[] + theme (libellé)
+├── question_ids[]
+├── timer_choice, question_started_at
+├── status: waiting / active / finished
+└── current_index
 
+OnlineDuelAnswer
+├── duel, user, question
+├── choice ("" si timeout/non-réponse)
+└── answered_at
+```
+
+## Flux d'une réponse en duel en ligne
+
+```text
+Joueur clique "Valider"
+        │
+        ▼
+POST /duel/online/<code>/answer/
+        │
+        ▼
+online.submit_answer()
+  ├─ verrouille la ligne du duel (transaction)
+  ├─ vérifie participant / statut / question courante
+  ├─ si chrono expiré : enregistre non-réponses, avance
+  ├─ enregistre la réponse
+  └─ si les deux ont répondu : avance ou termine
+        │
+        ▼
+redirect vers la salle
+        │
+        ▼
+JS poll /state/ toutes les ~1.8s
+  └─ si signature change : recharge la page
+```
+
+## Lancer le projet en local
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_questions
+.\.venv\Scripts\python.exe manage.py createsuperuser
+.\.venv\Scripts\python.exe manage.py runserver
+```
+
+Puis ouvrir <http://127.0.0.1:8000/>.
+
+## Variables importantes
+
+| Variable | Rôle |
+|---|---|
+| `SECRET_KEY` | Clé Django |
+| `DEBUG` | Mode debug local |
+| `DATABASE_URL` | PostgreSQL (sinon SQLite en local) |
+| `GOOGLE_API_KEY` | Active l'assistant IA (côté serveur uniquement) |
+| `GOOGLE_AI_MODEL` | Modèle Gemini |
+| `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` | Sécurité/déploiement |
+
+> Ne jamais exposer `GOOGLE_API_KEY` dans le frontend, les templates publics ou un dépôt.
+
+## Vérifications utiles
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+```
