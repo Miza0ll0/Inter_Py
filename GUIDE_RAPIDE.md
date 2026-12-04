@@ -4,9 +4,26 @@
 
 ## Ce que voit l'utilisateur
 
+### Page publique de présentation
+
+La page `/presentation/` est accessible sans compte. Elle explique les modes de
+jeu, l'assistant IA et répond aux questions fréquentes. C'est elle que Google
+peut afficher dans ses résultats.
+
+```text
+/présentation/  (publique, indexable)
+      │
+      ├── [ Créer un compte gratuit ] ──> /inscription/
+      └── [ Se connecter ] ─────────────> /connexion/
+```
+
+- Le logo et le lien « Présentation » sont visibles pour les visiteurs.
+- Les boutons adaptent leur texte si la personne est déjà connectée.
+- Le tableau de bord, les parties et l'historique restent privés.
+
 ### 1. Connexion / inscription
 
-L'accès au site est réservé aux comptes connectés.
+L'accès au jeu est réservé aux comptes connectés.
 
 ```text
 ┌──────────────────────────────────────────┐
@@ -22,6 +39,7 @@ L'accès au site est réservé aux comptes connectés.
 ```
 
 - Inscription ouverte.
+- La page de présentation reste accessible sans compte.
 - Après connexion, redirection vers l'accueil.
 - Les pages de jeu, l'IA et l'historique demandent un compte.
 
@@ -178,6 +196,43 @@ Correction
 - Suppression des questions importées.
 - Le personnel garde accès à l'administration Django.
 
+## Référencement Google
+
+Le site possède une vitrine publique et des fichiers dédiés aux moteurs de
+recherche :
+
+```text
+Googlebot
+   │
+   ├── /robots.txt ──────> autorise la présentation, la connexion, l'inscription
+   │                        interdit admin, IA, parties, incognito
+   ├── /sitemap.xml ─────> /presentation/ + /connexion/ + /inscription/
+   └── /presentation/ ───> index, follow
+                            ├── /connexion/
+                            └── /inscription/
+
+Tableau de bord, jeu, IA, historique ──> noindex, nofollow
+```
+
+- `robots.txt` et `sitemap.xml` utilisent automatiquement le domaine réel.
+- Chaque page publique a un titre, une description, une URL canonique et des
+  balises Open Graph.
+- Les paramètres de suivi (`?utm_source=...`) ne changent pas l'URL canonique.
+- Un favicon et des données structurées `WebApplication` / `FAQPage` sont inclus.
+- Aucune clé `GOOGLE_API_KEY` n'est présente dans le HTML ou le JavaScript.
+
+Pour que Google trouve le site :
+
+1. déployer sur le domaine HTTPS définitif ;
+2. valider le domaine dans
+   [Google Search Console](https://search.google.com/search-console) ;
+3. soumettre `https://votre-domaine/sitemap.xml` dans **Sitemaps** ;
+4. ouvrir **Inspection de l'URL**, saisir
+   `https://votre-domaine/presentation/`, puis demander l'indexation.
+
+L'indexation peut prendre plusieurs jours. Les pages privées ne doivent jamais
+être forcées dans le sitemap.
+
 ## 🧠 Explications ultra-simples
 
 ### Le serveur Django, c'est comme un serveur de restaurant
@@ -320,16 +375,21 @@ quiz/
 ├── models.py          # Question, OnlineDuel, OnlineDuelAnswer
 ├── services.py        # logique solo / duel local / sélection questions
 ├── online.py          # logique duel en ligne (état partagé en base)
-├── views.py           # vues accueil + solo + duel local
+├── views.py           # présentation publique + solo + duel local
 ├── online_views.py    # vues duel en ligne
 ├── ai.py              # appels Gemini côté serveur
 ├── ai_views.py        # vues assistant IA
 ├── forms.py           # formulaires
-├── templates/quiz/    # pages HTML
+├── templates/quiz/    # pages HTML, dont presentation.html
 └── static/quiz/
-    ├── app.css        # thème bleu nuit éditorial + dashboard
+    ├── app.css        # thème bleu nuit éditorial + dashboard + landing
     ├── app.js         # interactions UI
+    ├── favicon.svg    # icône du site
     └── online_duel.js # polling duel en ligne
+
+quizsite/
+├── urls.py            # routes /robots.txt et /sitemap.xml
+└── views.py           # santé + SEO
 ```
 
 ## Modèle de données (simplifié)
@@ -403,14 +463,3 @@ Puis ouvrir <http://127.0.0.1:8000/>.
 | `GOOGLE_API_KEY` | Active l'assistant IA (côté serveur uniquement) |
 | `GOOGLE_AI_MODEL` | Modèle Gemini |
 | `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` | Sécurité/déploiement |
-
-> Ne jamais exposer `GOOGLE_API_KEY` dans le frontend, les templates publics ou un dépôt.
-
-## Vérifications utiles
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m ruff check .
-.\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run
-```
