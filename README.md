@@ -13,11 +13,17 @@ IA pour réviser.
 - **Mode solo** : 10 questions aléatoires, correction immédiate, score final.
 - **Mode duel local** : deux joueurs répondent à tour de rôle sur le même écran.
 - **Duel en ligne** : un joueur crée un salon et partage un code, l'autre le
-  rejoint depuis son propre compte. Les deux répondent à leur rythme ; les
-  scores et les bonnes réponses ne sont révélés qu'à la fin.
+  rejoint depuis son propre compte. Les thèmes peuvent être combinés, le chrono
+  est réglable (ou désactivé) et un thème complet peut être généré avec l'IA
+  avant l'ouverture du salon. Les scores et les bonnes réponses ne sont révélés
+  qu'à la fin.
 - **Minuteur configurable** : 10 s, 15 s, 30 s ou sans chrono, au choix au
-  lancement des parties solo et duel local.
-- **Thèmes et difficultés** : filtrage par thème, niveaux facile / moyen / difficile.
+  lancement des parties solo, duel local et duel en ligne. En ligne, la question
+  avance automatiquement quand le temps est écoulé.
+- **Thèmes et difficultés** : filtrage par thème, combinaison de plusieurs
+  thèmes en duel en ligne, niveaux facile / moyen / difficile.
+- **Tableau de bord** : graphique en barres des questions par thème et anneau
+  de répartition des difficultés, calculés sur le contenu visible du compte.
 - **Accueil interactif** : tableau de bord bleu nuit à typographie éditoriale,
   cartes dépliables pour le solo, le duel, le duel en ligne et l'assistant IA.
 - **Comptes joueurs** : inscription ouverte, connexion et déconnexion ; l'accueil
@@ -291,7 +297,7 @@ Inter_Py/
 │   │   ├── incognito.html        # zone d'import privée
 │   │   └── partials/
 │   ├── templates/registration/   # connexion / inscription
-│   └── tests/                    # 193 tests
+│   └── tests/                    # 201 tests
 │
 ├── templates/                    # pages d'erreur 403 / 404 / 500
 ├── docs/ARCHITECTURE.md
@@ -302,7 +308,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 193 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
+pytest                 # 201 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```

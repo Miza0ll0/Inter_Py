@@ -81,6 +81,11 @@
       <div class="turn-banner online-waiting">
         <p class="muted">En attente d'un adversaire…</p>
         <p class="turn-player">Code : {{ state.code }}</p>
+        {% if state.timer_seconds %}
+          <p class="muted">Chrono prévu : {{ state.timer_seconds }} secondes par question.</p>
+        {% else %}
+          <p class="muted">Partie sans chrono : chaque joueur répond à son rythme.</p>
+        {% endif %}
         <p class="muted">
           La page se met à jour automatiquement dès qu'un joueur rejoint le salon.
         </p>
@@ -91,6 +96,11 @@
         <div class="online-progress">
           <span class="eyebrow">Question {{ state.question_number }} / {{ state.total }}</span>
           <span class="muted">Thème : {{ state.theme }}</span>
+          {% if state.timer_seconds %}
+            <span class="online-timer" data-online-timer data-seconds-left="{{ state.seconds_left|default_if_none:state.timer_seconds }}">
+              {{ state.seconds_left|default_if_none:state.timer_seconds }} s
+            </span>
+          {% endif %}
         </div>
         <div
           class="progress-bar"

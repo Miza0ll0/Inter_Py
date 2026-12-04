@@ -37,6 +37,26 @@
     }
   }
 
+  const timerEl = document.querySelector("[data-online-timer]");
+  if (timerEl) {
+    let secondsLeft = Number(timerEl.dataset.secondsLeft);
+    if (!Number.isFinite(secondsLeft)) {
+      secondsLeft = 0;
+    }
+    const renderTimer = () => {
+      timerEl.textContent = secondsLeft > 0 ? `${secondsLeft} s` : "Temps écoulé";
+      timerEl.classList.toggle("is-expired", secondsLeft <= 0);
+    };
+    renderTimer();
+    const timerId = window.setInterval(() => {
+      secondsLeft = Math.max(0, secondsLeft - 1);
+      renderTimer();
+      if (secondsLeft <= 0) {
+        window.clearInterval(timerId);
+      }
+    }, 1000);
+  }
+
   let inFlight = false;
   let stopped = false;
 

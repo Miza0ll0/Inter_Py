@@ -15,6 +15,7 @@ urlpatterns = [
     # Duel en ligne (deux comptes, état partagé en base)
     path("duel/online/create/", online_views.create_duel, name="online_duel_create"),
     path("duel/online/join/", online_views.join_duel, name="online_duel_join"),
+    path("duel/online/ai/", online_views.online_duel_ai, name="online_duel_ai"),
     path(
         "duel/online/<str:code>/state/",
         online_views.duel_state,

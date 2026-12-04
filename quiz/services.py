@@ -96,10 +96,23 @@ def _active_questions(theme: str = "", user=None) -> QuerySet[Question]:
 
 
 def pick_question_ids(
-    theme: str = "", size: int = ROUND_SIZE, user=None
+    theme: str = "",
+    size: int = ROUND_SIZE,
+    user=None,
+    themes: list[str] | None = None,
 ) -> list[int]:
-    """Tire ``size`` questions visibles, sans dépasser le stock disponible."""
-    ids = list(_active_questions(theme, user).values_list("id", flat=True))
+    """Tire ``size`` questions visibles, sans dépasser le stock disponible.
+
+    ``themes`` permet de combiner plusieurs thèmes dans une même partie (duel
+    en ligne notamment). Un thème unique reste prioritaire pour compatibilité.
+    """
+    selected = [value.strip() for value in (themes or []) if str(value).strip()]
+    if theme:
+        selected = [theme]
+    queryset = visible_questions(user)
+    if selected:
+        queryset = queryset.filter(theme__in=selected)
+    ids = list(queryset.values_list("id", flat=True))
     if not ids:
         return []
     return sample(ids, min(size, len(ids)))

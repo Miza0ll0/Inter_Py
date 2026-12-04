@@ -1,5 +1,8 @@
+import math
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
@@ -12,6 +15,7 @@ from .constants import (
     timer_seconds,
 )
 from .forms import (
+    OnlineDuelAiForm,
     OnlineDuelCreateForm,
     OnlineDuelJoinForm,
     StartDuelForm,
@@ -40,6 +44,70 @@ def _remember_timer(request, choice: str) -> None:
     request.session[TIMER_PREFERENCE_KEY] = choice
 
 
+def _dashboard_stats(user) -> dict:
+    """Chiffres et séries du tableau de bord, limités au contenu visible."""
+    questions = services.visible_questions(user)
+    total = questions.count()
+
+    theme_rows = list(
+        questions.values("theme")
+        .annotate(total=Count("id"))
+        .order_by("-total", "theme")
+    )
+    top_rows = theme_rows[:6]
+    max_count = max((row["total"] for row in theme_rows), default=0)
+    theme_chart = [
+        {
+            "label": row["theme"] or "Sans thème",
+            "count": row["total"],
+            "bar_percent": round(row["total"] * 100 / max_count, 1) if max_count else 0,
+        }
+        for row in top_rows
+    ]
+    remaining = theme_rows[6:]
+    if remaining:
+        rest = sum(row["total"] for row in remaining)
+        theme_chart.append(
+            {
+                "label": "Autres",
+                "count": rest,
+                "bar_percent": round(rest * 100 / max_count, 1) if max_count else 0,
+            }
+        )
+
+    counts_by_difficulty = {
+        row["difficulty"]: row["total"]
+        for row in questions.values("difficulty").annotate(total=Count("id"))
+    }
+    circumference = round(2 * math.pi * 42, 2)
+    difficulty_chart = []
+    offset = 0.0
+    for value, label in Question.Difficulty.choices:
+        count = counts_by_difficulty.get(value, 0)
+        percent = round(count * 100 / total, 1) if total else 0
+        dash = round(percent / 100 * circumference, 2)
+        difficulty_chart.append(
+            {
+                "value": value,
+                "label": label,
+                "count": count,
+                "percent": percent,
+                "dash": dash,
+                "gap": round(circumference - dash, 2),
+                "offset": round(-offset, 2),
+            }
+        )
+        offset += dash
+
+    return {
+        "total_questions": total,
+        "ai_questions": questions.filter(source=Question.Source.AI).count(),
+        "theme_chart": theme_chart,
+        "difficulty_chart": difficulty_chart,
+        "donut_circumference": circumference,
+    }
+
+
 @login_required
 @require_GET
 def index(request):
@@ -55,9 +123,14 @@ def index(request):
             "solo_form": StartRoundForm(themes=themes, initial={"timer": preference}),
             "duel_form": StartDuelForm(themes=themes, initial={"timer": preference}),
             "online_form": OnlineDuelCreateForm(
-                themes=online_themes, auto_id="id_online_create_%s"
+                themes=online_themes,
+                own_themes=themes,
+                auto_id="id_online_create_%s",
             ),
+            "online_ai_form": OnlineDuelAiForm(auto_id="id_online_ai_%s"),
             "online_join_form": OnlineDuelJoinForm(auto_id="id_online_join_%s"),
+            "ai_enabled": ai.ai_enabled(),
+            **_dashboard_stats(request.user),
         },
     )
 

@@ -78,11 +78,18 @@ class OnlineDuelAdmin(admin.ModelAdmin):
         "host",
         "guest",
         "theme",
+        "timer_choice",
         "status",
         "current_index",
         "created_at",
     )
-    list_filter = ("status", "theme")
+    list_filter = ("status", "timer_choice", "theme")
     search_fields = ("code", "host__username", "guest__username", "theme")
-    readonly_fields = ("code", "created_at", "started_at", "finished_at")
+    readonly_fields = (
+        "code",
+        "created_at",
+        "started_at",
+        "question_started_at",
+        "finished_at",
+    )
     inlines = (OnlineDuelAnswerInline,)

@@ -4,14 +4,13 @@
 
 {% block content %}
   <div class="container">
-    <section class="hero reveal">
-      <div class="hero-copy">
+    <section class="dash-hero reveal">
+      <div class="dash-hero-copy">
         <span class="eyebrow pill">Tableau de bord</span>
         <h1>Bonjour, <span class="gradient-text">{{ user.username|capfirst }}</span>.</h1>
         <p class="hero-lead">
-          Prêt à tester tes connaissances ? Choisis un mode, règle ton chrono
-          et lance une partie. Ton assistant IA garde tes questions dans un
-          historique privé.
+          Visualise l'état de la base de connaissances, sélectionne ton mode
+          de jeu et lance une manche. Ton historique IA reste privé.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#modes">Choisir un mode</a>
@@ -24,50 +23,104 @@
         </p>
       </div>
 
-      <aside class="hero-panel" aria-label="Résumé de la session">
-        <div class="hero-panel-head">
-          <span>Ta session</span>
-          <span class="live-dot">Prêt</span>
-        </div>
-        <div class="hero-stat">
-          <span>Questions par partie</span>
-          <strong>{{ round_size }}</strong>
-        </div>
-        <div class="hero-stat">
-          <span>Chronomètre</span>
-          <strong>{% if timer_seconds %}{{ timer_seconds }} s{% else %}Libre{% endif %}</strong>
-        </div>
-        <div class="hero-stat">
-          <span>Thèmes visibles</span>
-          <strong>{{ themes|length }}</strong>
-        </div>
-        <div class="hero-panel-foot">
-          <span class="avatar avatar-sm" aria-hidden="true">{{ user.username|first|upper }}</span>
-          <span>Connecté en tant que <strong>{{ user.username }}</strong></span>
-        </div>
-      </aside>
+      <div class="dash-hero-visual" aria-hidden="true">
+        <svg class="mega-logo" viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="1" opacity=".25"></circle>
+          <circle cx="100" cy="100" r="76" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 8" opacity=".4"></circle>
+          <circle cx="100" cy="100" r="54" fill="none" stroke="currentColor" stroke-width="3"></circle>
+          <path d="M126 126 L164 164" stroke="currentColor" stroke-width="6" stroke-linecap="round"></path>
+          <path d="M72 100 L92 120 L132 74" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <span class="mega-caption">Quiz Interactif</span>
+      </div>
     </section>
 
-    <section class="stats-grid reveal" aria-label="Chiffres clés">
-      <article class="stat-card">
-        <span class="stat-index" aria-hidden="true">01</span>
+    <section class="dash-stats reveal" aria-label="Indicateurs clés">
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">01</span>
         <div>
-          <strong>{{ round_size }}</strong>
-          <span>questions par manche</span>
+          <span class="dash-stat-label">Questions visibles</span>
+          <strong>{{ total_questions }}</strong>
         </div>
       </article>
-      <article class="stat-card">
-        <span class="stat-index" aria-hidden="true">02</span>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">02</span>
         <div>
-          <strong>{% if timer_seconds %}{{ timer_seconds }} s{% else %}Libre{% endif %}</strong>
-          <span>temps par question</span>
-        </div>
-      </article>
-      <article class="stat-card">
-        <span class="stat-index" aria-hidden="true">03</span>
-        <div>
+          <span class="dash-stat-label">Thèmes actifs</span>
           <strong>{{ themes|length }}</strong>
-          <span>thèmes à explorer</span>
+        </div>
+      </article>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">03</span>
+        <div>
+          <span class="dash-stat-label">Questions IA privées</span>
+          <strong>{{ ai_questions }}</strong>
+        </div>
+      </article>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">04</span>
+        <div>
+          <span class="dash-stat-label">Questions / manche</span>
+          <strong>{{ round_size }}</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="dash-charts reveal" aria-label="Graphiques analytiques">
+      <article class="chart-card">
+        <div class="chart-head">
+          <span class="eyebrow">Répartition</span>
+          <h2>Questions par thème</h2>
+        </div>
+        <ul class="bar-chart" aria-label="Graphique en barres des thèmes">
+          {% for row in theme_chart %}
+            <li>
+              <div class="bar-meta">
+                <span>{{ row.label }}</span>
+                <strong>{{ row.count }}</strong>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="bar-fill" style="width: {{ row.bar_percent }}%"></span>
+              </div>
+            </li>
+          {% empty %}
+            <li class="muted">Aucune question disponible.</li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-head">
+          <span class="eyebrow">Difficulté</span>
+          <h2>Niveaux de complexité</h2>
+        </div>
+        <div class="donut-container">
+          <div class="donut-wrap" aria-hidden="true">
+            <svg class="donut-svg" viewBox="0 0 100 100">
+              <circle class="donut-track" cx="50" cy="50" r="42"></circle>
+              {% for seg in difficulty_chart %}
+                {% if seg.count > 0 %}
+                  <circle class="donut-seg donut-{{ seg.value }}" cx="50" cy="50" r="42"
+                          stroke-dasharray="{{ seg.dash }} {{ seg.gap }}"
+                          stroke-dashoffset="{{ seg.offset }}"></circle>
+                {% endif %}
+              {% endfor %}
+            </svg>
+            <div class="donut-inner">
+              <span class="donut-value">{{ total_questions }}</span>
+              <span class="donut-unit">total</span>
+            </div>
+          </div>
+          <ul class="donut-legend" aria-label="Légende des difficultés">
+            {% for seg in difficulty_chart %}
+              <li>
+                <span class="legend-dot legend-{{ seg.value }}" aria-hidden="true"></span>
+                <span class="legend-label">{{ seg.label }}</span>
+                <strong class="legend-count">{{ seg.count }}</strong>
+                <span class="legend-pct muted">{{ seg.percent }} %</span>
+              </li>
+            {% endfor %}
+          </ul>
         </div>
       </article>
     </section>
@@ -156,7 +209,7 @@
           <span class="mode-index" aria-hidden="true">03</span>
           <span class="mode-title">
             <strong>Duel en ligne</strong>
-            <small>Un code à partager, deux comptes, révélation à la fin</small>
+            <small>Code à partager, thèmes combinés, chrono et IA</small>
           </span>
           <span class="mode-chevron" aria-hidden="true">›</span>
         </summary>
@@ -170,10 +223,21 @@
             <form method="post" action="{% url 'quiz:online_duel_create' %}" class="stack">
               {% csrf_token %}
               <div class="form-group">
-                <label for="{{ online_form.theme.id_for_label }}">Créer un duel</label>
-                {{ online_form.theme }}
-                {{ online_form.theme.errors }}
+                <label for="{{ online_form.themes.id_for_label }}">{{ online_form.themes.label }}</label>
+                {{ online_form.themes }}
+                <small class="muted">Ctrl (ou Cmd) pour sélectionner plusieurs thèmes.</small>
+                {{ online_form.themes.errors }}
               </div>
+              <div class="form-group">
+                <label for="{{ online_form.timer.id_for_label }}">{{ online_form.timer.label }}</label>
+                {{ online_form.timer }}
+                {{ online_form.timer.errors }}
+              </div>
+              <label class="checkbox-line" for="{{ online_form.use_own_ai.id_for_label }}">
+                {{ online_form.use_own_ai }}
+                <span>Utiliser aussi mes questions IA privées</span>
+              </label>
+              {{ online_form.use_own_ai.errors }}
               <button type="submit" class="btn btn-primary btn-block">Créer le salon</button>
             </form>
             <form method="post" action="{% url 'quiz:online_duel_join' %}" class="stack">
@@ -186,9 +250,55 @@
               <button type="submit" class="btn btn-ghost btn-block">Rejoindre le duel</button>
             </form>
           </div>
+
+          <details class="online-ai">
+            <summary>Créer un thème avec l'IA pour ce duel</summary>
+            {% if ai_enabled %}
+              <form method="post" action="{% url 'quiz:online_duel_ai' %}" class="stack">
+                {% csrf_token %}
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="{{ online_ai_form.theme.id_for_label }}">{{ online_ai_form.theme.label }}</label>
+                    {{ online_ai_form.theme }}
+                    {{ online_ai_form.theme.errors }}
+                  </div>
+                  <div class="form-group">
+                    <label for="{{ online_ai_form.timer.id_for_label }}">{{ online_ai_form.timer.label }}</label>
+                    {{ online_ai_form.timer }}
+                    {{ online_ai_form.timer.errors }}
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="{{ online_ai_form.difficulty.id_for_label }}">{{ online_ai_form.difficulty.label }}</label>
+                    {{ online_ai_form.difficulty }}
+                    {{ online_ai_form.difficulty.errors }}
+                  </div>
+                  <div class="form-group">
+                    <label for="{{ online_ai_form.count.id_for_label }}">{{ online_ai_form.count.label }}</label>
+                    {{ online_ai_form.count }}
+                    {{ online_ai_form.count.errors }}
+                  </div>
+                </div>
+                <p class="muted">
+                  Les questions générées sont ajoutées à votre historique privé,
+                  puis partagées avec votre adversaire pour ce duel uniquement.
+                </p>
+                <button type="submit" class="btn btn-ghost btn-block">
+                  Générer le thème et créer le salon
+                </button>
+              </form>
+            {% else %}
+              <p class="muted">
+                L'assistant IA n'est pas configuré. Ajoutez <code>GOOGLE_API_KEY</code>
+                côté serveur pour générer un thème de duel automatiquement.
+              </p>
+            {% endif %}
+          </details>
+
           <p class="muted online-note">
-            Le duel en ligne utilise les questions publiques, sans chrono :
-            chaque joueur avance à son rythme.
+            Sans chrono, chaque joueur répond à son rythme. Avec un chrono, la
+            question passe automatiquement à la suivante quand le temps est écoulé.
           </p>
         </div>
       </details>

@@ -14,8 +14,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
-from . import online, services
-from .forms import OnlineDuelCreateForm, OnlineDuelJoinForm
+from . import ai, online, services
+from .forms import OnlineDuelAiForm, OnlineDuelCreateForm, OnlineDuelJoinForm
+from .models import Question
 
 
 def _wants_json(request) -> bool:
@@ -29,14 +30,24 @@ def _wants_json(request) -> bool:
 @require_POST
 def create_duel(request):
     """Crée un salon et redirige vers sa salle d'attente."""
-    online_themes = services.available_themes(None)
-    form = OnlineDuelCreateForm(request.POST, themes=online_themes)
+    public_themes = services.available_themes(None)
+    own_themes = services.available_themes(request.user)
+    form = OnlineDuelCreateForm(
+        request.POST,
+        themes=public_themes,
+        own_themes=own_themes,
+    )
     if not form.is_valid():
         messages.error(request, "Choisissez un thème valide pour le duel en ligne.")
         return redirect("quiz:index")
 
     try:
-        duel = online.create_duel(request.user, form.cleaned_data["theme"])
+        duel = online.create_duel(
+            request.user,
+            themes=form.cleaned_data["selected_themes"],
+            timer_choice=form.cleaned_data["timer_choice"],
+            include_own_ai=form.cleaned_data["use_own_ai"],
+        )
     except online.OnlineDuelError as exc:
         messages.error(request, str(exc))
         return redirect("quiz:index")
@@ -44,6 +55,67 @@ def create_duel(request):
     if duel is None:
         messages.error(request, "Aucune question publique disponible pour ce thème.")
         return redirect("quiz:index")
+    return redirect("quiz:online_duel_room", code=duel.code)
+
+
+@login_required
+@require_POST
+def online_duel_ai(request):
+    """Génère un thème avec l'IA et ouvre directement le salon de duel."""
+    form = OnlineDuelAiForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Vérifiez le thème, la difficulté et le nombre de questions.")
+        return redirect("quiz:index")
+    if not ai.ai_enabled():
+        messages.error(
+            request,
+            "Assistant IA non configuré : ajoutez GOOGLE_API_KEY côté serveur "
+            "puis redémarrez l'application.",
+        )
+        return redirect("quiz:index")
+    try:
+        ai.enforce_rate_limit(request.session)
+    except ai.AIError as exc:
+        messages.error(request, str(exc))
+        return redirect("quiz:index")
+
+    theme = form.cleaned_data["theme"].strip()
+    try:
+        payloads = ai.generate_questions(
+            theme,
+            form.cleaned_data["difficulty"],
+            form.cleaned_data["count"],
+        )
+    except ai.AIError as exc:
+        messages.error(request, str(exc))
+        return redirect("quiz:index")
+
+    created = [
+        Question.objects.create(
+            **{
+                **payload,
+                "theme": theme,
+                "source": Question.Source.AI,
+                "created_by": request.user,
+            }
+        )
+        for payload in payloads
+    ]
+    try:
+        duel = online.create_duel_with_questions(
+            request.user,
+            theme,
+            [question.pk for question in created],
+            form.cleaned_data["timer_choice"],
+        )
+    except online.OnlineDuelError as exc:
+        messages.error(request, str(exc))
+        return redirect("quiz:index")
+
+    messages.success(
+        request,
+        f"{len(created)} question(s) générée(s) : le salon de duel est prêt.",
+    )
     return redirect("quiz:online_duel_room", code=duel.code)
 
 

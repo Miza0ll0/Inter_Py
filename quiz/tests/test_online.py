@@ -1,8 +1,10 @@
+from datetime import timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from quiz import online
 from quiz.models import OnlineDuel, OnlineDuelAnswer, Question
@@ -428,3 +430,152 @@ class OnlineDuelAnswerTests(OnlineDuelTestMixin, TestCase):
         self.assertContains(room, "Bonne réponse :")
         self.assertContains(room, self.q1.explanation)
         self.assertContains(room, self.q2.explanation)
+
+
+class OnlineDuelThemeAndTimerTests(OnlineDuelTestMixin, TestCase):
+    def test_create_combines_multiple_themes(self):
+        science = create_question(text="Science ?", theme="Science")
+        history = create_question(text="Histoire ?", theme="Histoire")
+
+        response = self.host_client.post(
+            reverse("quiz:online_duel_create"),
+            {"themes": ["Science", "Histoire"], "timer": "none"},
+        )
+
+        duel = OnlineDuel.objects.get()
+        self.assertRedirects(response, self.room_url(duel))
+        self.assertEqual(duel.themes, ["Science", "Histoire"])
+        self.assertIn("Science", duel.theme)
+        self.assertIn("Histoire", duel.theme)
+        self.assertIn(science.pk, duel.question_ids)
+        self.assertIn(history.pk, duel.question_ids)
+        self.assertNotIn(self.q1.pk, duel.question_ids)
+
+    def test_create_with_own_ai_questions_when_requested(self):
+        private = create_question(
+            text="Question privée ?",
+            theme="Privé",
+            source=Question.Source.AI,
+            created_by=self.host,
+        )
+
+        response = self.host_client.post(
+            reverse("quiz:online_duel_create"),
+            {"themes": ["Privé"], "use_own_ai": "on", "timer": "none"},
+        )
+
+        duel = OnlineDuel.objects.get()
+        self.assertRedirects(response, self.room_url(duel))
+        self.assertIn(private.pk, duel.question_ids)
+
+    def test_create_stores_custom_timer(self):
+        response = self.host_client.post(
+            reverse("quiz:online_duel_create"),
+            {"themes": [], "timer": "10"},
+        )
+
+        duel = OnlineDuel.objects.get()
+        self.assertRedirects(response, self.room_url(duel))
+        self.assertEqual(duel.timer_choice, "10")
+
+    def test_timer_starts_when_guest_joins(self):
+        duel = self.make_duel(with_guest=False)
+        duel.timer_choice = "10"
+        duel.save(update_fields=("timer_choice",))
+
+        self.guest_client.post(
+            reverse("quiz:online_duel_join"), {"code": duel.code}
+        )
+
+        duel.refresh_from_db()
+        self.assertIsNotNone(duel.question_started_at)
+
+    def test_state_exposes_remaining_seconds(self):
+        duel = self.make_duel(status=OnlineDuel.Status.ACTIVE)
+        duel.timer_choice = "30"
+        duel.question_started_at = timezone.now()
+        duel.save(update_fields=("timer_choice", "question_started_at"))
+
+        state = self.host_client.get(self.state_url(duel)).json()
+
+        self.assertEqual(state["timer_seconds"], 30)
+        self.assertIsNotNone(state["seconds_left"])
+        self.assertLessEqual(state["seconds_left"], 30)
+        self.assertGreaterEqual(state["seconds_left"], 0)
+
+    def test_expired_timer_records_missing_answers_and_advances(self):
+        duel = self.make_duel(status=OnlineDuel.Status.ACTIVE)
+        duel.timer_choice = "10"
+        duel.question_started_at = timezone.now() - timedelta(seconds=11)
+        duel.save(update_fields=("timer_choice", "question_started_at"))
+
+        state = self.host_client.get(self.state_url(duel)).json()
+
+        self.assertEqual(state["question"]["id"], self.q2.pk)
+        self.assertEqual(state["question_number"], 2)
+        self.assertEqual(OnlineDuelAnswer.objects.filter(duel=duel).count(), 2)
+        self.assertTrue(
+            all(answer.choice == "" for answer in OnlineDuelAnswer.objects.filter(duel=duel))
+        )
+
+    def test_late_answer_is_rejected_after_timeout(self):
+        duel = self.make_duel(status=OnlineDuel.Status.ACTIVE)
+        duel.timer_choice = "10"
+        duel.question_started_at = timezone.now() - timedelta(seconds=11)
+        duel.save(update_fields=("timer_choice", "question_started_at"))
+
+        response = self.post_answer(
+            self.host_client, duel, self.q1, "a", follow=True
+        )
+
+        self.assertContains(response, "temps est écoulé")
+        duel.refresh_from_db()
+        self.assertEqual(duel.current_index, 1)
+        self.assertEqual(OnlineDuelAnswer.objects.filter(duel=duel).count(), 2)
+
+
+class OnlineDuelAiTests(OnlineDuelTestMixin, TestCase):
+    def test_ai_generated_theme_opens_a_duel(self):
+        payloads = [
+            {
+                "text": "Question IA ?",
+                "choice_a": "A",
+                "choice_b": "B",
+                "choice_c": "C",
+                "choice_d": "D",
+                "correct": "a",
+                "difficulty": "easy",
+                "explanation": "Explication IA.",
+                "is_active": True,
+                "source": Question.Source.AI,
+                "theme": "IA",
+            }
+        ]
+
+        with (
+            mock.patch("quiz.online_views.ai.ai_enabled", return_value=True),
+            mock.patch("quiz.online_views.ai.enforce_rate_limit"),
+            mock.patch(
+                "quiz.online_views.ai.generate_questions",
+                return_value=payloads,
+            ) as generate,
+        ):
+            response = self.host_client.post(
+                reverse("quiz:online_duel_ai"),
+                {
+                    "theme": "IA",
+                    "difficulty": "easy",
+                    "count": "1",
+                    "timer": "15",
+                },
+            )
+
+        duel = OnlineDuel.objects.get()
+        self.assertRedirects(response, self.room_url(duel))
+        self.assertEqual(duel.theme, "IA")
+        self.assertEqual(duel.timer_choice, "15")
+        self.assertEqual(len(duel.question_ids), 1)
+        question = Question.objects.get(pk=duel.question_ids[0])
+        self.assertEqual(question.theme, "IA")
+        self.assertEqual(question.created_by, self.host)
+        generate.assert_called_once_with("IA", "easy", 1)

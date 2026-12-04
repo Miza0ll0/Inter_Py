@@ -123,7 +123,9 @@ class OnlineDuel(models.Model):
         related_name="joined_online_duels",
     )
     theme = models.CharField("thème", max_length=100, blank=True)
+    themes = models.JSONField("thèmes combinés", default=list, blank=True)
     question_ids = models.JSONField("questions", default=list)
+    timer_choice = models.CharField("chronomètre", max_length=10, default="none")
     status = models.CharField(
         "statut",
         max_length=10,
@@ -133,6 +135,9 @@ class OnlineDuel(models.Model):
     current_index = models.PositiveIntegerField("question courante", default=0)
     created_at = models.DateTimeField("créée le", auto_now_add=True)
     started_at = models.DateTimeField("démarrée le", null=True, blank=True)
+    question_started_at = models.DateTimeField(
+        "question commencée le", null=True, blank=True
+    )
     finished_at = models.DateTimeField("terminée le", null=True, blank=True)
 
     class Meta:

@@ -51,17 +51,97 @@ class StartDuelForm(StartRoundForm):
         return cleaned_data
 
 
+ONLINE_TIMER_DEFAULT = "none"
+
+
 class OnlineDuelCreateForm(forms.Form):
-    """Création d'un salon de duel en ligne (questions publiques)."""
+    """Création d'un salon de duel en ligne (questions publiques ou IA du créateur)."""
 
-    theme = forms.ChoiceField(label="Thème", required=False)
+    theme = forms.ChoiceField(label="Thème principal", required=False)
+    themes = forms.MultipleChoiceField(
+        label="Combiner plusieurs thèmes",
+        required=False,
+        widget=forms.SelectMultiple(attrs={"size": 6}),
+    )
+    timer = forms.ChoiceField(
+        label="Chronomètre",
+        choices=TIMER_CHOICES,
+        required=False,
+    )
+    use_own_ai = forms.BooleanField(
+        label="Utiliser aussi mes questions IA",
+        required=False,
+    )
 
-    def __init__(self, *args, themes=(), **kwargs):
+    def __init__(self, *args, themes=(), own_themes=(), **kwargs):
         super().__init__(*args, **kwargs)
+        public_themes = list(dict.fromkeys(item for item in themes if item))
+        own = [
+            item
+            for item in dict.fromkeys(own_themes)
+            if item and item not in public_themes
+        ]
+        self._own_themes = set(own)
+        choices = [*public_themes, *own]
         self.fields["theme"].choices = [
             ("", "Tous les thèmes"),
-            *[(theme, theme) for theme in themes],
+            *[(item, item) for item in choices],
         ]
+        self.fields["themes"].choices = [(item, item) for item in choices]
+        self.fields["timer"].initial = ONLINE_TIMER_DEFAULT
+
+    def clean(self):
+        cleaned_data = super().clean()
+        selected: list[str] = []
+        primary = (cleaned_data.get("theme") or "").strip()
+        if primary:
+            selected.append(primary)
+        for value in cleaned_data.get("themes") or []:
+            value = str(value).strip()
+            if value and value not in selected:
+                selected.append(value)
+
+        if not cleaned_data.get("use_own_ai"):
+            private = [value for value in selected if value in self._own_themes]
+            if private:
+                self.add_error(
+                    "themes",
+                    "Cochez « Utiliser aussi mes questions IA » pour jouer "
+                    "un thème privé.",
+                )
+
+        cleaned_data["selected_themes"] = selected
+        cleaned_data["timer_choice"] = cleaned_data.get("timer") or ONLINE_TIMER_DEFAULT
+        return cleaned_data
+
+
+class OnlineDuelAiForm(forms.Form):
+    """Génère un thème avec l'IA puis ouvre directement le salon de duel."""
+
+    theme = forms.CharField(label="Thème à générer", max_length=100)
+    difficulty = forms.ChoiceField(
+        label="Difficulté",
+        choices=Question.Difficulty.choices,
+        initial=Question.Difficulty.MEDIUM,
+    )
+    count = forms.IntegerField(
+        label="Nombre de questions",
+        min_value=1,
+        max_value=10,
+        initial=5,
+    )
+    timer = forms.ChoiceField(
+        label="Chronomètre",
+        choices=TIMER_CHOICES,
+        required=False,
+    )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        cleaned_data["timer_choice"] = (
+            cleaned_data.get("timer") or ONLINE_TIMER_DEFAULT
+        )
+        return cleaned_data
 
 
 class OnlineDuelJoinForm(forms.Form):
