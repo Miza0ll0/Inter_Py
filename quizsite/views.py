@@ -1,13 +1,6 @@
 """Vues transverses au projet (sant├®, SEO, erreurs)."""
 
-from django.db import connection
-from django.http import HttpResponse, JsonResponse
-from django.urls import reverse
-from django.utils.html import escape
-from django.views.decorators.http import require_GET
-
-
-def health(request):
+from django.db import connectionfrom django.http import HttpResponse, JsonResponsefrom django.urls import reversefrom django.utils.html import escapefrom django.views.decorators.http import require_GETdef health(request):
     """Sonde de disponibilit├® utilis├®e par les plateformes d'h├®bergement."""
     try:
         with connection.cursor() as cursor:
