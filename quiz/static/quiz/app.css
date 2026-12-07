@@ -2297,3 +2297,115 @@ input[type="checkbox"] {
 .visits-bars .bar-meta span {
   min-width: 48px;
 }
+
+/* ---------------------------------------------------------------------------
+   Am?liorations UX/UI (connexion et formulaires)
+--------------------------------------------------------------------------- */
+.auth-card {
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
+}
+
+.auth-form .form-group label {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.auth-form input[type="text"],
+.auth-form input[type="password"],
+.auth-form input[type="email"] {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.auth-form input[type="text"]:hover,
+.auth-form input[type="password"]:hover,
+.auth-form input[type="email"]:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+
+.auth-form input[type="text"]:focus,
+.auth-form input[type="password"]:focus,
+.auth-form input[type="email"]:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.auth-form input::placeholder {
+  color: color-mix(in srgb, var(--muted) 82%, transparent);
+}
+
+.auth-submit {
+  min-height: 48px;
+  margin-top: 8px;
+  font-weight: 700;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+}
+
+.auth-submit:hover {
+  transform: translateY(-1px);
+}
+
+.auth-submit:active {
+  transform: translateY(0);
+}
+
+.auth-alert {
+  margin-bottom: 16px;
+}
+
+.field-error,
+.errorlist {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #f2a6a0;
+  font-size: 0.84rem;
+}
+
+.field-error p,
+.errorlist li {
+  margin: 0;
+}
+
+.password-toggle {
+  min-width: 72px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  border-color: var(--border);
+}
+
+.password-toggle:focus-visible,
+.auth-form input:focus-visible,
+.btn:focus-visible,
+a:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
+  outline-offset: 2px;
+}
+
+.auth-switch a {
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .auth-card:hover {
+    transform: none;
+  }
+}

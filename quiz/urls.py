@@ -2,6 +2,7 @@
 from django.urls import path
 
 from . import ai_views, analytics_views, auth_views, incognito_views, online_views, views
+from .forms import LoginForm
 
 app_name = "quiz"
 
@@ -34,6 +35,7 @@ urlpatterns = [
         django_auth_views.LoginView.as_view(
             template_name="registration/login.html",
             redirect_authenticated_user=True,
+            authentication_form=LoginForm,
         ),
         name="login",
     ),

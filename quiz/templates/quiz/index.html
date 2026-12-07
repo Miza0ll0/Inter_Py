@@ -10,8 +10,8 @@
         <span class="eyebrow pill">Tableau de bord</span>
         <h1>Bonjour, <span class="gradient-text">{{ user.username|capfirst }}</span>.</h1>
         <p class="hero-lead">
-          Visualise l'état de la base de connaissances, sélectionne ton mode
-          de jeu et lance une manche. Ton historique IA reste privé.
+          Visualisez vos questions disponibles, choisissez un mode de jeu et lancez une partie.
+          Votre historique IA reste privé.
         </p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#modes">Choisir un mode</a>
@@ -86,7 +86,7 @@
       <article class="chart-card">
         <div class="chart-head">
           <span class="eyebrow">Difficulté</span>
-          <h2>Niveaux de complexité</h2>
+          <h2>Niveaux de difficulté</h2>
         </div>
         <div class="donut-container">
           <div class="donut-wrap" aria-hidden="true">
@@ -122,9 +122,9 @@
     <section id="modes" class="section-head reveal">
       <div>
         <span class="eyebrow">Modes de jeu</span>
-        <h2>Choisis ton terrain de jeu</h2>
+        <h2>Choisissez votre mode de jeu</h2>
       </div>
-      <p class="muted">Ouvre une carte, règle les options, puis lance la partie.</p>
+      <p class="muted">Ouvrez une carte, réglez les options, puis lancez la partie.</p>
     </section>
 
     <div class="mode-grid">
@@ -135,7 +135,7 @@
             <strong>Mode solo</strong>
             <small>{{ round_size }} questions, correction immédiate</small>
           </span>
-          <span class="mode-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">></span>
         </summary>
         <div class="mode-body">
           <form method="post" action="{% url 'quiz:start_round' %}" class="stack">
@@ -162,9 +162,9 @@
           <span class="mode-index" aria-hidden="true">02</span>
           <span class="mode-title">
             <strong>Mode duel</strong>
-            <small>Deux joueurs, un même plateau</small>
+            <small>Deux joueurs, un même appareil</small>
           </span>
-          <span class="mode-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">></span>
         </summary>
         <div class="mode-body">
           <form method="post" action="{% url 'quiz:start_duel' %}" class="stack">
@@ -205,13 +205,12 @@
             <strong>Duel en ligne</strong>
             <small>Code à partager, thèmes combinés, chrono et IA</small>
           </span>
-          <span class="mode-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">></span>
         </summary>
         <div class="mode-body">
           <p class="muted">
-            Créez un salon, partagez son code à un ami connecté, puis répondez
-            chacun de votre côté. Les scores et les bonnes réponses restent
-            cachés jusqu'à la fin de la partie.
+            Créez un salon, partagez son code à un ami connecté, puis répondez chacun de votre côté.
+            Les scores et les bonnes réponses restent cachés jusqu’à la fin de la partie.
           </p>
           <div class="grid-2">
             <form method="post" action="{% url 'quiz:online_duel_create' %}" class="stack">
@@ -246,7 +245,7 @@
           </div>
 
           <details class="online-ai">
-            <summary>Créer un thème avec l'IA pour ce duel</summary>
+            <summary>Créer un thème avec l’IA pour ce duel</summary>
             {% if ai_enabled %}
               <form method="post" action="{% url 'quiz:online_duel_ai' %}" class="stack">
                 {% csrf_token %}
@@ -275,8 +274,7 @@
                   </div>
                 </div>
                 <p class="muted">
-                  Les questions générées sont ajoutées à votre historique privé,
-                  puis partagées avec votre adversaire pour ce duel uniquement.
+                  Les questions générées sont ajoutées à votre historique privé, puis partagées avec votre adversaire pour ce duel uniquement.
                 </p>
                 <button type="submit" class="btn btn-ghost btn-block">
                   Générer le thème et créer le salon
@@ -284,15 +282,13 @@
               </form>
             {% else %}
               <p class="muted">
-                L'assistant IA n'est pas configuré. Ajoutez <code>GOOGLE_API_KEY</code>
-                côté serveur pour générer un thème de duel automatiquement.
+                L’assistant IA n’est pas configuré. Ajoutez <code>GOOGLE_API_KEY</code> côté serveur pour générer un thème de duel automatiquement.
               </p>
             {% endif %}
           </details>
 
           <p class="muted online-note">
-            Sans chrono, chaque joueur répond à son rythme. Avec un chrono, la
-            question passe automatiquement à la suivante quand le temps est écoulé.
+            Sans chrono, chaque joueur répond à son rythme. Avec un chrono, la question passe automatiquement à la suivante quand le temps est écoulé.
           </p>
         </div>
       </details>
@@ -304,13 +300,11 @@
             <strong>Assistant IA</strong>
             <small>Cours importés, questions, indices et révisions</small>
           </span>
-          <span class="mode-chevron" aria-hidden="true">›</span>
+          <span class="mode-chevron" aria-hidden="true">></span>
         </summary>
         <div class="mode-body">
           <p class="muted">
-            Importe un fichier de cours (PDF, DOCX, texte), génère des questions
-            à partir de son contenu, demande un indice ou construis un plan de
-            révision personnalisé.
+            Importez un fichier de cours (PDF, DOCX, texte), générez des questions à partir de son contenu, demandez un indice ou construisez un plan de révision personnalisé.
           </p>
           <div class="feature-list">
             <span>Import de cours</span>
@@ -318,9 +312,9 @@
             <span>Indices et explications</span>
           </div>
           <p class="muted">
-            Tes questions et tes thèmes restent dans ton historique personnel.
+            Vos questions et vos thèmes restent dans votre historique personnel.
           </p>
-          <a class="btn btn-primary" href="{% url 'quiz:ai_home' %}">Ouvrir l'assistant IA</a>
+          <a class="btn btn-primary" href="{% url 'quiz:ai_home' %}">Ouvrir l’assistant IA</a>
         </div>
       </details>
     </div>
@@ -328,7 +322,7 @@
     <section class="tip-banner reveal">
       <span class="tip-label">Astuce</span>
       <div>
-        <p class="muted">Utilise le mode sans chrono pour réviser tranquillement, puis passe en 10 secondes pour te challenger.</p>
+        <p class="muted">Utilisez le mode sans chrono pour réviser tranquillement, puis passez en 10 secondes pour vous challenger.</p>
       </div>
       <a class="btn btn-ghost btn-sm" href="{% url 'quiz:ai_history' %}">Voir mon historique</a>
     </section>

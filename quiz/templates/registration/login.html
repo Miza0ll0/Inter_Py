@@ -18,55 +18,60 @@
         <span class="brand-text">Quiz<span>Interactif</span></span>
       </a>
       <span class="eyebrow pill">Bon retour</span>
-      <h1>Reprends là où tu t'es arrêté.</h1>
+      <h1>Reprenez là où vous vous êtes arrêté.</h1>
       <p class="auth-lead">
-        Connecte-toi pour retrouver tes parties, ton assistant IA et ton
-        historique personnel.
+        Connectez-vous pour retrouver vos parties, l’assistant IA et votre historique personnel.
       </p>
       <ul class="auth-features">
-        <li><span class="auth-feature-index" aria-hidden="true">01</span> Parties solo et duel avec chrono</li>
-        <li><span class="auth-feature-index" aria-hidden="true">02</span> Questions générées par l'IA</li>
-        <li><span class="auth-feature-index" aria-hidden="true">03</span> Historique privé par compte</li>
+        <li><span class="auth-feature-index" aria-hidden="true">01</span><span>Parties solo, duel local et duel en ligne</span></li>
+        <li><span class="auth-feature-index" aria-hidden="true">02</span><span>Questions générées avec l’IA</span></li>
+        <li><span class="auth-feature-index" aria-hidden="true">03</span><span>Historique privé lié à votre compte</span></li>
       </ul>
       <div class="auth-quote">
-        <p>« La répétition est la mère de l'apprentissage. »</p>
-        <span>— Proverbe</span>
+        <p>« La répétition est la mère de l’apprentissage. »</p>
+        <span>Proverbe</span>
       </div>
     </aside>
 
-    <section class="auth-card">
+    <section class="auth-card" aria-labelledby="login-title">
       <div class="auth-card-head">
         <span class="eyebrow">Espace personnel</span>
-        <h2>Connexion</h2>
-        <p class="muted">Entre ton nom d'utilisateur et ton mot de passe.</p>
+        <h2 id="login-title">Connexion</h2>
+        <p class="muted">Entrez vos identifiants pour accéder à votre tableau de bord.</p>
       </div>
 
       {% if form.non_field_errors %}
-        <div class="ai-alert" role="alert">{{ form.non_field_errors }}</div>
+        <div class="ai-alert auth-alert" role="alert">
+          {{ form.non_field_errors }}
+        </div>
       {% endif %}
 
-      <form method="post" class="stack auth-form">
+      <form method="post" class="stack auth-form" novalidate>
         {% csrf_token %}
         {% if next %}
           <input type="hidden" name="next" value="{{ next }}">
         {% endif %}
 
         <div class="form-group">
-          <label for="{{ form.username.id_for_label }}">Nom d'utilisateur</label>
+          <label for="{{ form.username.id_for_label }}">Nom d’utilisateur</label>
           {{ form.username }}
-          {{ form.username.errors }}
+          {% if form.username.errors %}
+            <div class="field-error" role="alert">{{ form.username.errors }}</div>
+          {% endif %}
         </div>
 
         <div class="form-group">
           <label for="{{ form.password.id_for_label }}">Mot de passe</label>
           <div class="password-field">
             {{ form.password }}
-            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
           </div>
-          {{ form.password.errors }}
+          {% if form.password.errors %}
+            <div class="field-error" role="alert">{{ form.password.errors }}</div>
+          {% endif %}
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">Se connecter</button>
+        <button type="submit" class="btn btn-primary btn-block auth-submit">Se connecter</button>
       </form>
 
       <p class="auth-switch">

@@ -89,6 +89,7 @@
         "aria-label",
         show ? "Masquer le mot de passe" : "Afficher le mot de passe"
       );
+      button.setAttribute("aria-pressed", show ? "true" : "false");
     });
   });
 

@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 
 from .constants import TIMER_CHOICES, TIMER_DEFAULT
@@ -214,8 +214,29 @@ class CourseUploadForm(forms.Form):
     )
 
 
+class LoginForm(AuthenticationForm):
+    """Formulaire de connexion avec libell?s et attributs UI."""
+
+    username = forms.CharField(
+        label="Nom d'utilisateur",
+        widget=forms.TextInput(attrs={
+            "autofocus": True,
+            "autocomplete": "username",
+            "placeholder": "Votre nom d'utilisateur",
+        }),
+    )
+    password = forms.CharField(
+        label="Mot de passe",
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            "autocomplete": "current-password",
+            "placeholder": "Votre mot de passe",
+        }),
+    )
+
+
 class SignUpForm(UserCreationForm):
-    """Création d'un compte joueur."""
+    """Cr?ation d'un compte joueur."""
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -224,9 +245,22 @@ class SignUpForm(UserCreationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["username"].label = "Nom d'utilisateur"
-        self.fields["username"].help_text = "Lettres, chiffres et caractères @/./+/-/_ uniquement."
+        self.fields["username"].help_text = "Lettres, chiffres et caract?res @/./+/-/_ uniquement."
+        self.fields["username"].widget.attrs.update({
+            "autofocus": True,
+            "autocomplete": "username",
+            "placeholder": "Choisissez un nom d'utilisateur",
+        })
         self.fields["password1"].label = "Mot de passe"
+        self.fields["password1"].widget.attrs.update({
+            "autocomplete": "new-password",
+            "placeholder": "Cr?ez un mot de passe",
+        })
         self.fields["password2"].label = "Confirmer le mot de passe"
+        self.fields["password2"].widget.attrs.update({
+            "autocomplete": "new-password",
+            "placeholder": "Confirmez le mot de passe",
+        })
 
 
 class QuestionForm(forms.Form):

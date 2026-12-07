@@ -18,40 +18,43 @@
         <span class="brand-text">Quiz<span>Interactif</span></span>
       </a>
       <span class="eyebrow pill">Nouveau compte</span>
-      <h1>Crée ton espace et commence à jouer.</h1>
+      <h1>Créez votre espace pour commencer à jouer.</h1>
       <p class="auth-lead">
-        Chaque compte possède son propre historique : les questions générées
-        avec l'assistant IA ne sont visibles que par toi et par le personnel.
+        Chaque compte a son propre historique. Les questions générées avec l’IA restent privées.
       </p>
       <ul class="auth-features">
-        <li><span class="auth-feature-index" aria-hidden="true">01</span> Accès immédiat après inscription</li>
-        <li><span class="auth-feature-index" aria-hidden="true">02</span> Assistant IA et plans de révision</li>
-        <li><span class="auth-feature-index" aria-hidden="true">03</span> Interface adaptée à tous les écrans</li>
+        <li><span class="auth-feature-index" aria-hidden="true">01</span><span>Accès immédiat après inscription</span></li>
+        <li><span class="auth-feature-index" aria-hidden="true">02</span><span>Assistant IA et plans de révision</span></li>
+        <li><span class="auth-feature-index" aria-hidden="true">03</span><span>Solo, duel local et duel en ligne</span></li>
       </ul>
       <div class="auth-quote">
         <p>« Un compte, un historique, zéro mélange. »</p>
-        <span>— Quiz interactif</span>
+        <span>Quiz interactif</span>
       </div>
     </aside>
 
-    <section class="auth-card">
+    <section class="auth-card" aria-labelledby="signup-title">
       <div class="auth-card-head">
         <span class="eyebrow">Inscription</span>
-        <h2>Créer un compte</h2>
-        <p class="muted">Choisis un nom d'utilisateur et un mot de passe solide.</p>
+        <h2 id="signup-title">Créer un compte</h2>
+        <p class="muted">Choisissez un nom d’utilisateur et un mot de passe.</p>
       </div>
 
       {% if form.non_field_errors %}
-        <div class="ai-alert" role="alert">{{ form.non_field_errors }}</div>
+        <div class="ai-alert auth-alert" role="alert">
+          {{ form.non_field_errors }}
+        </div>
       {% endif %}
 
-      <form method="post" class="stack auth-form">
+      <form method="post" class="stack auth-form" novalidate>
         {% csrf_token %}
 
         <div class="form-group">
           <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
           {{ form.username }}
-          {{ form.username.errors }}
+          {% if form.username.errors %}
+            <div class="field-error" role="alert">{{ form.username.errors }}</div>
+          {% endif %}
           {% if form.username.help_text %}
             <small class="muted">{{ form.username.help_text }}</small>
           {% endif %}
@@ -61,9 +64,11 @@
           <label for="{{ form.password1.id_for_label }}">{{ form.password1.label }}</label>
           <div class="password-field">
             {{ form.password1 }}
-            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
           </div>
-          {{ form.password1.errors }}
+          {% if form.password1.errors %}
+            <div class="field-error" role="alert">{{ form.password1.errors }}</div>
+          {% endif %}
           {% if form.password1.help_text %}
             <small class="muted">{{ form.password1.help_text|safe }}</small>
           {% endif %}
@@ -73,12 +78,14 @@
           <label for="{{ form.password2.id_for_label }}">{{ form.password2.label }}</label>
           <div class="password-field">
             {{ form.password2 }}
-            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe">Afficher</button>
+            <button type="button" class="password-toggle" data-password-toggle aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
           </div>
-          {{ form.password2.errors }}
+          {% if form.password2.errors %}
+            <div class="field-error" role="alert">{{ form.password2.errors }}</div>
+          {% endif %}
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block">Créer mon compte</button>
+        <button type="submit" class="btn btn-primary btn-block auth-submit">Créer mon compte</button>
       </form>
 
       <p class="auth-switch">
