@@ -7,6 +7,7 @@ app_name = "quiz"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("presentation/", views.presentation, name="presentation"),
     path("start/", views.start_round, name="start_round"),
     path("round/", views.quiz_round, name="quiz_round"),
     path("round/next/", views.quiz_round_next, name="quiz_round_next"),

@@ -1,0 +1,531 @@
+{% extends 'quiz/base.html' %}
+{% load static %}
+
+
+
+{% block title %}Quiz interactif ÔÇö Quiz en ligne, duel et r├®visions avec IA{% endblock %}
+
+{% block meta_description %}Quiz interactif en fran├ºais : jouez en solo, en duel local ou en ligne, avec chronom├¿tre, corrections expliqu├®es et assistant IA pour r├®viser.{% endblock %}
+
+{% block robots %}index, follow{% endblock %}
+
+{% block og_title %}Quiz interactif ÔÇö Apprendre, jouer, progresser{% endblock %}
+
+{% block og_description %}Jeux de quiz en fran├ºais, duels en ligne, chronom├¿tre configurable et assistant IA pour r├®viser ├á son rythme.{% endblock %}
+
+{% block twitter_title %}Quiz interactif ÔÇö Apprendre, jouer, progresser{% endblock %}
+
+{% block twitter_description %}Jeux de quiz en fran├ºais, duels en ligne, chronom├¿tre configurable et assistant IA pour r├®viser ├á son rythme.{% endblock %}
+
+
+
+{% block extra_head %}
+
+  <script type="application/ld+json">
+
+    {
+
+      "@context": "https://schema.org",
+
+      "@type": "FAQPage",
+
+      "mainEntity": [
+
+        {
+
+          "@type": "Question",
+
+          "name": "Faut-il un compte pour jouer ?",
+
+          "acceptedAnswer": {
+
+            "@type": "Answer",
+
+            "text": "La page de pr├®sentation est publique. La cr├®ation d'un compte gratuit est n├®cessaire pour acc├®der au tableau de bord, lancer des parties et retrouver son historique personnel."
+
+          }
+
+        },
+
+        {
+
+          "@type": "Question",
+
+          "name": "Comment fonctionne le duel en ligne ?",
+
+          "acceptedAnswer": {
+
+            "@type": "Answer",
+
+            "text": "Un joueur cr├®e un salon et partage son code. L'autre joueur rejoint avec ce code depuis son propre compte. Les deux r├®pondent ├á la m├¬me question, puis les scores et les corrections sont r├®v├®l├®s ├á la fin."
+
+          }
+
+        },
+
+        {
+
+          "@type": "Question",
+
+          "name": "Le chronom├¿tre est-il obligatoire ?",
+
+          "acceptedAnswer": {
+
+            "@type": "Answer",
+
+            "text": "Non. Vous pouvez choisir 10, 15 ou 30 secondes, ou d├®sactiver compl├¿tement le chronom├¿tre pour jouer sans pression."
+
+          }
+
+        },
+
+        {
+
+          "@type": "Question",
+
+          "name": "Les questions g├®n├®r├®es par l'IA sont-elles priv├®es ?",
+
+          "acceptedAnswer": {
+
+            "@type": "Answer",
+
+            "text": "Oui. Les questions cr├®├®es avec l'assistant IA sont rattach├®es au compte qui les a g├®n├®r├®es. Elles restent dans son historique priv├® et ne sont pas visibles par les autres joueurs."
+
+          }
+
+        }
+
+      ]
+
+    }
+
+  </script>
+
+{% endblock %}
+
+
+
+{% block content %}
+
+  <div class="container">
+
+    <section class="landing-hero">
+
+      <div class="landing-hero-copy">
+
+        <span class="eyebrow pill">Quiz interactif ┬À fran├ºais</span>
+
+        <h1>R├®viser devient un jeu, <span class="gradient-text">seul ou ├á deux</span>.</h1>
+
+        <p class="hero-lead">
+
+          Quiz interactif r├®unit des parties solo, des duels locaux et des duels
+
+          en ligne dans une interface claire. Chaque r├®ponse est corrig├®e et
+
+          expliqu├®e, avec un chronom├¿tre r├®glable et un assistant IA pour aller
+
+          plus loin.
+
+        </p>
+
+        <div class="hero-actions">
+
+          {% if user.is_authenticated %}
+
+            <a class="btn btn-primary" href="{% url 'quiz:index' %}">Ouvrir mon tableau de bord</a>
+
+            <a class="btn btn-ghost" href="{% url 'quiz:ai_home' %}">Assistant IA</a>
+
+          {% else %}
+
+            <a class="btn btn-primary" href="{% url 'quiz:signup' %}">Cr├®er un compte gratuit</a>
+
+            <a class="btn btn-ghost" href="{% url 'quiz:login' %}">Se connecter</a>
+
+          {% endif %}
+
+        </div>
+
+        <ul class="landing-proof" aria-label="Points forts">
+
+          <li><strong>3</strong><span>modes de jeu</span></li>
+
+          <li><strong>10</strong><span>questions par manche</span></li>
+
+          <li><strong>4</strong><span>r├®glages de chrono</span></li>
+
+          <li><strong>IA</strong><span>pour r├®viser autrement</span></li>
+
+        </ul>
+
+      </div>
+
+
+
+            <div class="landing-hero-visual" aria-hidden="true">
+        <img class="mega-logo landing-logo" src="{% static 'quiz/logo-full.png' %}" alt="Logo Quiz interactif" width="768" height="768">
+      </div>
+
+    </section>
+
+
+
+    <section class="landing-section" aria-labelledby="modes-title">
+
+      <div class="section-head">
+
+        <div>
+
+          <span class="eyebrow">Modes de jeu</span>
+
+          <h2 id="modes-title">Trois fa├ºons de mettre ses connaissances ├á l'├®preuve</h2>
+
+        </div>
+
+        <p class="muted">Choisissez le rythme : seul, sur le m├¬me ├®cran ou chacun derri├¿re son navigateur.</p>
+
+      </div>
+
+
+
+      <div class="landing-grid">
+
+        <article class="landing-card">
+
+          <span class="landing-card-index" aria-hidden="true">01</span>
+
+          <h3>Mode solo</h3>
+
+          <p>
+
+            Dix questions tir├®es dans les th├¿mes disponibles, une correction
+
+            imm├®diate et une explication apr├¿s chaque r├®ponse. Id├®al pour
+
+            r├®viser sans pression.
+
+          </p>
+
+          <ul class="feature-list" aria-label="Options du mode solo">
+
+            <li><span>Correction imm├®diate</span></li>
+
+            <li><span>Indice IA</span></li>
+
+            <li><span>Chrono r├®glable</span></li>
+
+          </ul>
+
+        </article>
+
+
+
+        <article class="landing-card">
+
+          <span class="landing-card-index" aria-hidden="true">02</span>
+
+          <h3>Duel local</h3>
+
+          <p>
+
+            Deux joueurs s'affrontent sur le m├¬me ├®cran avec le m├¬me plateau de
+
+            questions. Les r├®ponses sont donn├®es ├á tour de r├┤le et le score final
+
+            d├®partage la partie.
+
+          </p>
+
+          <ul class="feature-list" aria-label="Options du duel local">
+
+            <li><span>M├¬me ├®cran</span></li>
+
+            <li><span>M├¬me plateau</span></li>
+
+            <li><span>Score final</span></li>
+
+          </ul>
+
+        </article>
+
+
+
+        <article class="landing-card">
+
+          <span class="landing-card-index" aria-hidden="true">03</span>
+
+          <h3>Duel en ligne</h3>
+
+          <p>
+
+            Cr├®ez un salon, partagez son code et affrontez un ami connect├®.
+
+            Combinez plusieurs th├¿mes, choisissez le chrono et gardez les scores
+
+            secrets jusqu'├á la fin.
+
+          </p>
+
+          <ul class="feature-list" aria-label="Options du duel en ligne">
+
+            <li><span>Code de salon</span></li>
+
+            <li><span>Th├¿mes combin├®s</span></li>
+
+            <li><span>R├®sultats ├á la fin</span></li>
+
+          </ul>
+
+        </article>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="landing-split" aria-labelledby="ia-title">
+
+      <div>
+
+        <span class="eyebrow">Assistant IA</span>
+
+        <h2 id="ia-title">Un coup de pouce quand une notion r├®siste</h2>
+
+        <p class="muted">
+
+          L'assistant s'appuie sur Gemini pour g├®n├®rer des questions, donner un
+
+          indice pendant une partie ou expliquer une r├®ponse en d├®tail. Vous
+
+          pouvez aussi importer un cours en PDF, DOCX, TXT ou MD pour cr├®er des
+
+          questions directement inspir├®es du document.
+
+        </p>
+
+        <ul class="feature-list" aria-label="Fonctions de l'assistant IA">
+
+          <li><span>G├®n├®ration de questions</span></li>
+
+          <li><span>Explications approfondies</span></li>
+
+          <li><span>Plans de r├®vision</span></li>
+
+          <li><span>Import de cours</span></li>
+
+        </ul>
+
+      </div>
+
+      <div class="landing-panel">
+
+        <span class="eyebrow">Votre espace</span>
+
+        <ul class="landing-list">
+
+          <li>
+
+            <span class="landing-list-index" aria-hidden="true">01</span>
+
+            <span><strong>Tableau de bord visuel</strong><small>Questions par th├¿me et r├®partition des difficult├®s.</small></span>
+
+          </li>
+
+          <li>
+
+            <span class="landing-list-index" aria-hidden="true">02</span>
+
+            <span><strong>Historique priv├®</strong><small>Vos questions IA restent attach├®es ├á votre compte.</small></span>
+
+          </li>
+
+          <li>
+
+            <span class="landing-list-index" aria-hidden="true">03</span>
+
+            <span><strong>Acc├¿s prot├®g├®</strong><small>Les parties et les donn├®es personnelles exigent une connexion.</small></span>
+
+          </li>
+
+        </ul>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="landing-section" aria-labelledby="etapes-title">
+
+      <div class="section-head">
+
+        <div>
+
+          <span class="eyebrow">En pratique</span>
+
+          <h2 id="etapes-title">Votre premi├¿re partie en trois ├®tapes</h2>
+
+        </div>
+
+        <p class="muted">Pas d'installation, pas de logiciel ├á t├®l├®charger : tout se passe dans le navigateur.</p>
+
+      </div>
+
+      <ol class="landing-steps">
+
+        <li>
+
+          <span class="landing-step-index" aria-hidden="true">01</span>
+
+          <h3>Cr├®ez votre compte</h3>
+
+          <p>L'inscription est gratuite et imm├®diate. Un pseudo et un mot de passe suffisent.</p>
+
+        </li>
+
+        <li>
+
+          <span class="landing-step-index" aria-hidden="true">02</span>
+
+          <h3>Choisissez un mode</h3>
+
+          <p>Solo, duel local ou duel en ligne : r├®glez le th├¿me et le chronom├¿tre, puis lancez la manche.</p>
+
+        </li>
+
+        <li>
+
+          <span class="landing-step-index" aria-hidden="true">03</span>
+
+          <h3>Apprenez de chaque r├®ponse</h3>
+
+          <p>Corrections, explications, indices IA et historique vous aident ├á progresser.</p>
+
+        </li>
+
+      </ol>
+
+    </section>
+
+
+
+    <section class="landing-section" aria-labelledby="faq-title">
+
+      <div class="section-head">
+
+        <div>
+
+          <span class="eyebrow">Questions fr├®quentes</span>
+
+          <h2 id="faq-title">Tout savoir avant de commencer</h2>
+
+        </div>
+
+      </div>
+
+      <div class="faq-list">
+
+        <details class="faq-item">
+
+          <summary>Faut-il un compte pour jouer ?</summary>
+
+          <p>
+
+            La page de pr├®sentation est publique. La cr├®ation d'un compte
+
+            gratuit est n├®cessaire pour acc├®der au tableau de bord, lancer des
+
+            parties et retrouver son historique personnel.
+
+          </p>
+
+        </details>
+
+        <details class="faq-item">
+
+          <summary>Comment fonctionne le duel en ligne ?</summary>
+
+          <p>
+
+            Un joueur cr├®e un salon et partage son code. L'autre joueur rejoint
+
+            avec ce code depuis son propre compte. Les deux r├®pondent ├á la m├¬me
+
+            question, puis les scores et les corrections sont r├®v├®l├®s ├á la fin.
+
+          </p>
+
+        </details>
+
+        <details class="faq-item">
+
+          <summary>Le chronom├¿tre est-il obligatoire ?</summary>
+
+          <p>
+
+            Non. Vous pouvez choisir 10, 15 ou 30 secondes, ou d├®sactiver
+
+            compl├¿tement le chronom├¿tre pour jouer sans pression.
+
+          </p>
+
+        </details>
+
+        <details class="faq-item">
+
+          <summary>Les questions g├®n├®r├®es par l'IA sont-elles priv├®es ?</summary>
+
+          <p>
+
+            Oui. Les questions cr├®├®es avec l'assistant IA sont rattach├®es au
+
+            compte qui les a g├®n├®r├®es. Elles restent dans son historique priv├®
+
+            et ne sont pas visibles par les autres joueurs.
+
+          </p>
+
+        </details>
+
+      </div>
+
+    </section>
+
+
+
+    <section class="landing-cta" aria-labelledby="cta-title">
+
+      <div>
+
+        <span class="eyebrow">Pr├¬t ├á jouer ?</span>
+
+        <h2 id="cta-title">Lancez votre premi├¿re manche d├¿s maintenant.</h2>
+
+        <p class="muted">Choisissez un th├¿me, r├®glez le chrono et laissez vos connaissances faire le reste.</p>
+
+      </div>
+
+      <div class="hero-actions">
+
+        {% if user.is_authenticated %}
+
+          <a class="btn btn-primary" href="{% url 'quiz:index' %}">Retour au tableau de bord</a>
+
+        {% else %}
+
+          <a class="btn btn-primary" href="{% url 'quiz:signup' %}">Cr├®er mon compte</a>
+
+          <a class="btn btn-ghost" href="{% url 'quiz:login' %}">J'ai d├®j├á un compte</a>
+
+        {% endif %}
+
+      </div>
+
+    </section>
+
+  </div>
+
+{% endblock %}
+

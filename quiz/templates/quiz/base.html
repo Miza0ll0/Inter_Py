@@ -6,12 +6,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0b1824">
     <script>document.documentElement.classList.add("js");</script>
-    <title>{% block title %}Quiz interactif{% endblock %}</title>
+    <title>{% block title %}Quiz interactif — Apprendre, jouer, progresser{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}Quiz interactif en français : solo, duel local, duel en ligne, assistant IA, corrections et explications.{% endblock %}">
+    <meta name="robots" content="{% block robots %}noindex, nofollow{% endblock %}">
+    <link rel="canonical" href="{% block canonical %}{{ request.scheme }}://{{ request.get_host }}{{ request.path }}{% endblock %}">
     <link rel="icon" href="{% static 'quiz/favicon.ico' %}" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'quiz/favicon-32.png' %}">
     <link rel="icon" type="image/png" sizes="192x192" href="{% static 'quiz/favicon-192.png' %}">
     <link rel="apple-touch-icon" sizes="180x180" href="{% static 'quiz/apple-touch-icon.png' %}">
+
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:site_name" content="Quiz interactif">
+    <meta property="og:title" content="{% block og_title %}Quiz interactif — Apprendre, jouer, progresser{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Quiz interactif en français : solo, duel local, duel en ligne, assistant IA, corrections et explications.{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{% block twitter_title %}Quiz interactif — Apprendre, jouer, progresser{% endblock %}">
+    <meta name="twitter:description" content="{% block twitter_description %}Quiz interactif en français : solo, duel local, duel en ligne, assistant IA, corrections et explications.{% endblock %}">
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Quiz interactif",
+        "applicationCategory": "EducationalApplication",
+        "inLanguage": "fr",
+        "description": "Application de quiz en français avec modes solo, duel local, duel en ligne et assistant IA.",
+        "operatingSystem": "Web"
+      }
+    </script>
+
     <link rel="stylesheet" href="{% static 'quiz/styles.css' %}">
     <link rel="stylesheet" href="{% static 'quiz/app.css' %}">
     {% block extra_head %}{% endblock %}
@@ -19,7 +45,7 @@
   <body class="theme-dark {% block body_class %}{% endblock %}">
     <header class="site-header" data-header>
       <div class="header-inner">
-        <a class="brand" href="{% if user.is_authenticated %}{% url 'quiz:index' %}{% else %}{% url 'quiz:login' %}{% endif %}">
+        <a class="brand" href="{% if user.is_authenticated %}{% url 'quiz:index' %}{% else %}{% url 'quiz:presentation' %}{% endif %}">
           <span class="brand-mark" aria-hidden="true">
             <img src="{% static 'quiz/logo.png' %}" alt="" width="40" height="40">
           </span>
@@ -59,6 +85,7 @@
               <button type="submit" class="nav-logout-btn">Déconnexion</button>
             </form>
           {% else %}
+            <a class="nav-link {% if request.resolver_match.url_name == 'presentation' %}is-active{% endif %}" href="{% url 'quiz:presentation' %}">Présentation</a>
             <a class="nav-link" href="{% url 'quiz:login' %}">Connexion</a>
             <a class="btn btn-primary btn-sm" href="{% url 'quiz:signup' %}">Créer un compte</a>
           {% endif %}
@@ -90,6 +117,9 @@
         <div class="footer-links">
           {% if user.is_authenticated %}
             <a href="{% url 'quiz:index' %}">Accueil</a>
+          {% endif %}
+          <a href="{% url 'quiz:presentation' %}">Présentation</a>
+          {% if user.is_authenticated %}
             <a href="{% url 'quiz:ai_home' %}">Assistant IA</a>
             <a href="{% url 'quiz:ai_history' %}">Mon historique</a>
           {% else %}

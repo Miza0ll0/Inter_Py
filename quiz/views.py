@@ -110,6 +110,12 @@ def _dashboard_stats(user) -> dict:
 
 @require_GET
 
+@require_GET
+def presentation(request):
+    """Page publique et indexable qui présente l'application."""
+    return render(request, "quiz/presentation.html")
+
+
 @login_required
 @require_GET
 def index(request):
