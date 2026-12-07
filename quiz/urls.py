@@ -53,6 +53,8 @@ urlpatterns = [
     path("ai/explain/", ai_views.ai_explain, name="ai_explain"),
     # Suivi des visites (admin)
     path("admin-visites/", analytics_views.visits_dashboard, name="visits_dashboard"),
+    path("admin-visites/export/", analytics_views.export_data, name="export_data"),
+    path("admin-visites/import/", analytics_views.import_data, name="import_data"),
 
     # Zone administrateur « incognito » (les vues exigent is_staff).
     path("incognito/", incognito_views.incognito_home, name="incognito_home"),

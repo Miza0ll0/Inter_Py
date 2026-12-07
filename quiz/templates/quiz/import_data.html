@@ -1,0 +1,47 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Importer des données — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="section-head reveal">
+      <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Importer des données</h1>
+        <p class="muted">Importez un fichier JSON exporté depuis l’ancien site ou l’ancienne base. Cette action est réservée à l’administrateur.</p>
+      </div>
+      <div class="section-actions">
+        <a class="btn btn-ghost" href="{% url 'quiz:visits_dashboard' %}">Retour aux visites</a>
+      </div>
+    </section>
+
+    <section class="panel reveal">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Fichier JSON</span>
+          <h2>Importer un backup</h2>
+          <p class="muted">Utilisez un fichier exporté avec le bouton « Exporter les données (JSON) ».</p>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="form-stack">
+        {% csrf_token %}
+        <label class="field">
+          <span class="field-label">Fichier JSON</span>
+          <input type="file" name="backup_file" accept=".json,application/json" required>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Vider la base avant l’import (optionnel)</span>
+          <input type="text" name="confirm_flush" placeholder="Tapez VIDER pour confirmer">
+          <span class="muted">Laissez vide pour ajouter les données sans vider. Tapez exactement <code>VIDER</code> pour effacer les données actuelles avant l’import.</span>
+        </label>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Importer</button>
+          <a class="btn btn-ghost" href="{% url 'quiz:export_data' %}">Exporter les données actuelles</a>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}
