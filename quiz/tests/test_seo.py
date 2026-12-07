@@ -34,6 +34,14 @@ class PublicPresentationTests(TestCase):
         self.assertContains(response, "Assistant IA")
         self.assertContains(response, "Questions fréquentes")
 
+    def test_presentation_offers_an_interactive_demo(self):
+        response = self.client.get(self.url)
+
+        self.assertContains(response, "data-demo-quiz")
+        self.assertContains(response, "Trois questions, correction immédiate")
+        self.assertContains(response, "data-demo-option")
+        self.assertContains(response, "Canberra")
+
     def test_authenticated_visitor_gets_the_dashboard_call_to_action(self):
         user = get_user_model().objects.create_user(
             username="joueur", password="pass12345"

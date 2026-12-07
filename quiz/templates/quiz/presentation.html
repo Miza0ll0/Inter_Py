@@ -74,10 +74,13 @@
         </div>
         <ul class="landing-proof" aria-label="Points forts">
           <li><strong>3</strong><span>modes de jeu</span></li>
-          <li><strong>10</strong><span>questions par manche</span></li>
-          <li><strong>4</strong><span>réglages de chrono</span></li>
+          <li><strong>{{ round_size }}</strong><span>questions par manche</span></li>
+          <li><strong>{{ timer_choices_count }}</strong><span>réglages de chrono</span></li>
           <li><strong>IA</strong><span>pour réviser autrement</span></li>
         </ul>
+        <p class="hero-meta">
+          <a href="#demo">Essayer la démo interactive — 3 questions, sans compte</a>
+        </p>
       </div>
 
       <div class="landing-hero-visual" aria-hidden="true">
@@ -146,6 +149,53 @@
             <li><span>Résultats à la fin</span></li>
           </ul>
         </article>
+      </div>
+    </section>
+
+    <section id="demo" class="landing-section" aria-labelledby="demo-title">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Démo express</span>
+          <h2 id="demo-title">Trois questions, correction immédiate</h2>
+        </div>
+        <p class="muted">
+          Pas de compte, pas d'attente : choisissez une réponse, la correction et
+          l'explication s'affichent aussitôt.
+        </p>
+      </div>
+
+      <div class="demo-quiz" data-demo-quiz>
+        <div class="demo-quiz-head">
+          <span class="demo-progress-text" data-demo-progress>Question 1 sur {{ demo_questions|length }}</span>
+          <span class="demo-dots" data-demo-dots aria-hidden="true">
+            {% for question in demo_questions %}
+              <span class="demo-dot{% if forloop.first %} is-current{% endif %}"></span>
+            {% endfor %}
+          </span>
+        </div>
+
+        {% for question in demo_questions %}
+          <div class="demo-question" data-demo-question data-correct="{{ question.correct }}"{% if not forloop.first %} hidden{% endif %}>
+            <p class="demo-prompt">{{ question.prompt }}</p>
+            <div class="demo-options" role="group" aria-label="Réponses possibles">
+              {% for choice in question.choices %}
+                <button type="button" class="demo-option" data-demo-option>
+                  <span class="demo-key" aria-hidden="true">{{ forloop.counter }}</span>
+                  <span>{{ choice }}</span>
+                </button>
+              {% endfor %}
+            </div>
+            <div class="demo-feedback" data-demo-feedback hidden>
+              <p class="demo-verdict" data-demo-verdict></p>
+              <p class="demo-explanation">{{ question.explanation }}</p>
+            </div>
+          </div>
+        {% endfor %}
+
+        <div class="demo-actions">
+          <span class="demo-score" data-demo-score>Score : 0 / {{ demo_questions|length }}</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-demo-next disabled>Question suivante</button>
+        </div>
       </div>
     </section>
 

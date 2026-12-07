@@ -23,6 +23,34 @@ from .forms import (
 )
 from .models import Question
 
+# Questions de la démonstration publique : contenu figé, aucune donnée en base.
+DEMO_QUESTIONS = [
+    {
+        "prompt": "Quelle est la capitale de l'Australie ?",
+        "choices": ["Sydney", "Canberra", "Melbourne", "Perth"],
+        "correct": 1,
+        "explanation": (
+            "Canberra a été choisie en 1908 pour départager Sydney et Melbourne, "
+            "les deux plus grandes villes du pays."
+        ),
+    },
+    {
+        "prompt": "Quel gaz les plantes absorbent-elles pour la photosynthèse ?",
+        "choices": ["L'oxygène", "L'azote", "Le dioxyde de carbone", "L'hydrogène"],
+        "correct": 2,
+        "explanation": (
+            "Les plantes captent le dioxyde de carbone (CO₂) et rejettent "
+            "de l'oxygène : c'est l'échange gazeux de la photosynthèse."
+        ),
+    },
+    {
+        "prompt": "Combien font 7 × 8 ?",
+        "choices": ["54", "56", "58", "64"],
+        "correct": 1,
+        "explanation": "7 × 8 = 56. Astuce : 7 × 8 = 7 × 10 − 7 × 2 = 70 − 14.",
+    },
+]
+
 
 def _base_context(timer_choice: str = TIMER_DEFAULT) -> dict:
     """Contexte commun aux pages de jeu et d'accueil."""
@@ -58,6 +86,7 @@ def _dashboard_stats(user) -> dict:
     max_count = max((row["total"] for row in theme_rows), default=0)
     theme_chart = [
         {
+            "theme": row["theme"],
             "label": row["theme"] or "Sans thème",
             "count": row["total"],
             "bar_percent": round(row["total"] * 100 / max_count, 1) if max_count else 0,
@@ -69,6 +98,7 @@ def _dashboard_stats(user) -> dict:
         rest = sum(row["total"] for row in remaining)
         theme_chart.append(
             {
+                "theme": None,
                 "label": "Autres",
                 "count": rest,
                 "bar_percent": round(rest * 100 / max_count, 1) if max_count else 0,
@@ -111,7 +141,15 @@ def _dashboard_stats(user) -> dict:
 @require_GET
 def presentation(request):
     """Page publique et indexable qui présente l'application."""
-    return render(request, "quiz/presentation.html")
+    return render(
+        request,
+        "quiz/presentation.html",
+        {
+            "demo_questions": DEMO_QUESTIONS,
+            "round_size": ROUND_SIZE,
+            "timer_choices_count": len(TIMER_CHOICES),
+        },
+    )
 
 
 @login_required
@@ -126,8 +164,16 @@ def index(request):
         {
             **_base_context(preference),
             "themes": themes,
-            "solo_form": StartRoundForm(themes=themes, initial={"timer": preference}),
-            "duel_form": StartDuelForm(themes=themes, initial={"timer": preference}),
+            "solo_form": StartRoundForm(
+                themes=themes,
+                initial={"timer": preference},
+                auto_id="id_solo_%s",
+            ),
+            "duel_form": StartDuelForm(
+                themes=themes,
+                initial={"timer": preference},
+                auto_id="id_duel_%s",
+            ),
             "online_form": OnlineDuelCreateForm(
                 themes=online_themes,
                 own_themes=themes,

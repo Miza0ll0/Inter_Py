@@ -35,33 +35,38 @@
       </div>
     </section>
 
+    <p class="dash-live reveal">
+      <span class="status-dot" aria-hidden="true"></span>
+      Chiffres calculés en direct depuis la base de données · rendu à {% now "H:i" %}
+    </p>
+
     <section class="dash-stats reveal" aria-label="Indicateurs clés">
       <article class="dash-stat">
         <span class="dash-stat-index" aria-hidden="true">01</span>
         <div>
           <span class="dash-stat-label">Questions visibles</span>
-          <strong>{{ total_questions }}</strong>
+          <strong><span data-count-to="{{ total_questions }}">{{ total_questions }}</span></strong>
         </div>
       </article>
       <article class="dash-stat">
         <span class="dash-stat-index" aria-hidden="true">02</span>
         <div>
           <span class="dash-stat-label">Thèmes actifs</span>
-          <strong>{{ themes|length }}</strong>
+          <strong><span data-count-to="{{ themes|length }}">{{ themes|length }}</span></strong>
         </div>
       </article>
       <article class="dash-stat">
         <span class="dash-stat-index" aria-hidden="true">03</span>
         <div>
           <span class="dash-stat-label">Questions IA privées</span>
-          <strong>{{ ai_questions }}</strong>
+          <strong><span data-count-to="{{ ai_questions }}">{{ ai_questions }}</span></strong>
         </div>
       </article>
       <article class="dash-stat">
         <span class="dash-stat-index" aria-hidden="true">04</span>
         <div>
           <span class="dash-stat-label">Questions / manche</span>
-          <strong>{{ round_size }}</strong>
+          <strong><span data-count-to="{{ round_size }}">{{ round_size }}</span></strong>
         </div>
       </article>
     </section>
@@ -71,17 +76,35 @@
         <div class="chart-head">
           <span class="eyebrow">Répartition</span>
           <h2>Questions par thème</h2>
+          {% if theme_chart %}
+            <p class="chart-hint muted">Sélectionnez un thème pour le préremplir en mode solo.</p>
+          {% endif %}
         </div>
         <ul class="bar-chart" aria-label="Graphique en barres des thèmes">
           {% for row in theme_chart %}
-            <li>
-              <div class="bar-meta">
-                <span>{{ row.label }}</span>
-                <strong>{{ row.count }}</strong>
-              </div>
-              <div class="bar-track" aria-hidden="true">
-                <span class="bar-fill" style="width: {{ row.bar_percent }}%"></span>
-              </div>
+            <li class="bar-item">
+              {% if row.theme %}
+                <button type="button" class="bar-pick" data-theme-pick="{{ row.theme }}"
+                        title="Présélectionner le thème « {{ row.label }} » en mode solo">
+                  <span class="bar-meta">
+                    <span>{{ row.label }}</span>
+                    <strong>{{ row.count }}</strong>
+                  </span>
+                  <span class="bar-track" aria-hidden="true">
+                    <span class="bar-fill" style="width: {{ row.bar_percent }}%"></span>
+                  </span>
+                </button>
+              {% else %}
+                <div class="bar-static">
+                  <div class="bar-meta">
+                    <span>{{ row.label }}</span>
+                    <strong>{{ row.count }}</strong>
+                  </div>
+                  <div class="bar-track" aria-hidden="true">
+                    <span class="bar-fill" style="width: {{ row.bar_percent }}%"></span>
+                  </div>
+                </div>
+              {% endif %}
             </li>
           {% empty %}
             <li class="muted">Aucune question disponible.</li>
@@ -102,7 +125,9 @@
                 {% if seg.count > 0 %}
                   <circle class="donut-seg donut-{{ seg.value }}" cx="50" cy="50" r="42"
                           stroke-dasharray="{{ seg.dash }} {{ seg.gap }}"
-                          stroke-dashoffset="{{ seg.offset }}"></circle>
+                          stroke-dashoffset="{{ seg.offset }}">
+                    <title>{{ seg.label }} : {{ seg.count }} question{{ seg.count|pluralize }}</title>
+                  </circle>
                 {% endif %}
               {% endfor %}
             </svg>
