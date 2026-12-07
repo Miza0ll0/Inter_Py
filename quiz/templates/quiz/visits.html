@@ -1,0 +1,128 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Suivi des visites — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="section-head reveal">
+      <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Suivi des visites</h1>
+        <p class="muted">Journal réservé à l'administrateur. Les adresses IP et navigateurs sont affichés ici pour vérifier les visites réelles.</p>
+      </div>
+    </section>
+
+    <section class="dash-stats reveal" aria-label="Indicateurs de visites">
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">01</span>
+        <div>
+          <span class="dash-stat-label">Visites (30 jours)</span>
+          <strong>{{ visits_30 }}</strong>
+        </div>
+      </article>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">02</span>
+        <div>
+          <span class="dash-stat-label">IP uniques (30 jours)</span>
+          <strong>{{ unique_ips_30 }}</strong>
+        </div>
+      </article>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">03</span>
+        <div>
+          <span class="dash-stat-label">Visites totales</span>
+          <strong>{{ total_visits }}</strong>
+        </div>
+      </article>
+      <article class="dash-stat">
+        <span class="dash-stat-index" aria-hidden="true">04</span>
+        <div>
+          <span class="dash-stat-label">Période du graphique</span>
+          <strong>30 j</strong>
+        </div>
+      </article>
+    </section>
+
+    <section class="dash-charts reveal" aria-label="Graphiques des visites">
+      <article class="chart-card">
+        <div class="chart-head">
+          <span class="eyebrow">Trafic</span>
+          <h2>Visites par jour</h2>
+        </div>
+        <ul class="bar-chart visits-bars" aria-label="Graphique des visites par jour">
+          {% for row in day_rows %}
+            <li>
+              <div class="bar-meta">
+                <span>{{ row.label }}</span>
+                <strong>{{ row.count }}</strong>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="bar-fill" style="width: {{ row.percent }}%"></span>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-head">
+          <span class="eyebrow">Pages</span>
+          <h2>Pages les plus visitées (30 jours)</h2>
+        </div>
+        <ul class="bar-chart" aria-label="Pages les plus visitées">
+          {% for row in top_pages %}
+            <li>
+              <div class="bar-meta">
+                <span class="visit-path">{{ row.path }}</span>
+                <strong>{{ row.count }}</strong>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="bar-fill" style="width: {% widthratio row.count visits_30 100 %}%"></span>
+              </div>
+            </li>
+          {% empty %}
+            <li class="muted">Aucune visite enregistrée pour le moment.</li>
+          {% endfor %}
+        </ul>
+      </article>
+    </section>
+
+    <section class="panel reveal">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Journal</span>
+          <h2>Dernières visites</h2>
+          <p class="muted">Les 200 dernières visites. Utilisez la recherche du navigateur (Ctrl+F) pour retrouver une IP.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="visit-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>IP</th>
+              <th>Chemin</th>
+              <th>Utilisateur</th>
+              <th>Navigateur</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for visit in latest_visits %}
+              <tr>
+                <td>{{ visit.created_at|date:"d/m/Y H:i:s" }}</td>
+                <td><code>{{ visit.ip_address|default:"-" }}</code></td>
+                <td class="visit-path">{{ visit.path }}</td>
+                <td>{{ visit.user.username|default:"Anonyme" }}</td>
+                <td class="visit-ua">{{ visit.user_agent|default:"-" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="muted">Aucune visite enregistrée.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+{% endblock %}

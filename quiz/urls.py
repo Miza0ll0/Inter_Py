@@ -1,13 +1,12 @@
-from django.contrib.auth import views as django_auth_views
+﻿from django.contrib.auth import views as django_auth_views
 from django.urls import path
 
-from . import ai_views, auth_views, incognito_views, online_views, views
+from . import ai_views, analytics_views, auth_views, incognito_views, online_views, views
 
 app_name = "quiz"
 
 urlpatterns = [
     path("", views.index, name="index"),
-    path("presentation/", views.presentation, name="presentation"),
     path("start/", views.start_round, name="start_round"),
     path("round/", views.quiz_round, name="quiz_round"),
     path("round/next/", views.quiz_round_next, name="quiz_round_next"),
@@ -51,6 +50,9 @@ urlpatterns = [
     path("ai/study-plan/", ai_views.ai_study_plan, name="ai_study_plan"),
     path("ai/hint/", ai_views.ai_hint, name="ai_hint"),
     path("ai/explain/", ai_views.ai_explain, name="ai_explain"),
+    # Suivi des visites (admin)
+    path("admin-visites/", analytics_views.visits_dashboard, name="visits_dashboard"),
+
     # Zone administrateur « incognito » (les vues exigent is_staff).
     path("incognito/", incognito_views.incognito_home, name="incognito_home"),
     path("incognito/add/", incognito_views.incognito_add, name="incognito_add"),

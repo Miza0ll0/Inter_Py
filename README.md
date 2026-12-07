@@ -29,9 +29,8 @@ IA pour réviser.
 - **Comptes joueurs** : inscription ouverte, connexion et déconnexion ; l'accueil
   et toutes les parties exigent un compte. Chaque compte possède un historique IA
   privé, tandis que le personnel voit tout.
-- **Référencement** : page publique de présentation indexable, `robots.txt`,
-  `sitemap.xml`, URL canonique et balises Open Graph. Les pages de jeu, l'IA et
-  l'administration restent exclues de l'indexation.
+- **Interface responsive** : thème « bleu nuit éditorial », typographie serif,
+  accent ambre unique et mise en page adaptée au mobile, à la tablette et au bureau.
 - **Zone incognito** : import CSV/JSON et ajout de questions réservés au personnel (`is_staff`).
 - **Jeu de démonstration** : 36 questions réparties sur 7 thèmes, chargées par commande.
 - **Assistant IA (Gemini)** : génération enregistrée directement en base, indices,
@@ -136,36 +135,6 @@ questions IA sont rattachées à leur créateur (`Question.created_by`) ; elles 
 sont donc plus visibles par les autres joueurs. Les comptes `is_staff` voient
 toutes les questions et tous les historiques, et conservent l'accès à
 l'administration Django et à la zone incognito.
-
-## Pages publiques et référencement
-
-La page <http://127.0.0.1:8000/presentation/> est la seule grande page de contenu
-publique : elle présente les modes de jeu, l'assistant IA et les questions
-fréquentes, avec des liens vers la connexion et l'inscription. Elle est conçue
-pour les recherches Google du type « quiz interactif », « quiz en ligne » ou
-« réviser avec un quiz ».
-
-Le projet fournit aussi :
-
-- `/robots.txt` : autorise la présentation, la connexion et l'inscription, puis
-  interdit l'administration, l'incognito, l'IA, les parties et les espaces
-  connectés ;
-- `/sitemap.xml` : liste uniquement les trois pages publiques indexables ;
-- une URL canonique sans paramètres de suivi et des balises Open Graph ;
-- un favicon et des données structurées `WebApplication` et `FAQPage` ;
-- `noindex, nofollow` par défaut sur le tableau de bord et les pages de jeu.
-
-Pour référencer le site sur Google :
-
-1. déployez le site sur son domaine HTTPS définitif ;
-2. ajoutez le domaine dans [Google Search Console](https://search.google.com/search-console)
-   et validez la propriété (DNS ou fichier HTML) ;
-3. soumettez `https://votre-domaine/sitemap.xml` dans la section **Sitemaps** ;
-4. demandez l'indexation de `https://votre-domaine/presentation/` avec
-   **Inspection de l'URL → Demander une indexation**.
-
-L'indexation prend généralement quelques jours. Le référencement ne doit jamais
-servir à exposer `GOOGLE_API_KEY` ni les données privées des comptes.
 
 ## Assistant IA
 
@@ -288,7 +257,7 @@ Inter_Py/
 │   │   ├── dev.py
 │   │   └── prod.py
 │   ├── urls.py
-│   ├── views.py                  # /healthz/, /robots.txt, /sitemap.xml
+│   ├── views.py                  # /healthz/
 │   ├── wsgi.py
 │   └── asgi.py
 │
@@ -318,11 +287,14 @@ Inter_Py/
 │   │   ├── app.css                # thème sombre moderne
 │   │   ├── app.js                 # menu mobile, animations, mots de passe
 │   │   ├── online_duel.js         # polling de l'état du duel en ligne
-│   │   ├── favicon.svg            # favicon jaune et bleu nuit
+│   │   ├── logo.png               # logo officiel (bleu nuit et ambre)
+│   │   ├── favicon.ico            # favicon multi-tailles
+│   │   ├── favicon-32.png         # favicon navigateur
+│   │   ├── favicon-192.png        # icône Android / PWA
+│   │   ├── apple-touch-icon.png   # icône iOS
 │   │   └── timer.js
 │   ├── templates/quiz/
-│   │   ├── base.html              # métadonnées SEO globales
-│   │   ├── presentation.html      # page publique indexable
+│   │   ├── base.html
 │   │   ├── index.html
 │   │   ├── round.html
 │   │   ├── duel.html
@@ -343,7 +315,7 @@ Inter_Py/
 ## Tests et qualité
 
 ```bash
-pytest                 # 209 tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne, SEO)
+pytest                 # tests (modèles, services, vues, comptes, IA, cours, imports, duel en ligne)
 ruff check .           # lint
 pre-commit install     # hooks avant chaque commit
 ```
@@ -430,8 +402,6 @@ Le service `web` exécute les migrations au démarrage et utilise PostgreSQL.
 - [ ] HTTPS actif et cookies sécurisés ;
 - [ ] sauvegardes de la base planifiées ;
 - [ ] `/healthz/` supervisé ;
-- [ ] `/presentation/`, `/robots.txt` et `/sitemap.xml` accessibles en HTTPS ;
-- [ ] sitemap soumis dans Google Search Console ;
 - [ ] `GOOGLE_API_KEY` fournie comme secret d'environnement (jamais dans le dépôt).
 
 ## Améliorations proposées (roadmap)

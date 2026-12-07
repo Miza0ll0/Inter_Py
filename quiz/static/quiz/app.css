@@ -128,15 +128,19 @@ header.site-header.is-scrolled {
 .brand-mark {
   width: 40px;
   height: 40px;
+  flex: none;
   display: grid;
   place-items: center;
-  border: 1px solid var(--accent);
-  border-radius: 2px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
   background: transparent;
-  color: var(--accent);
-  font-family: var(--font-serif);
-  font-size: 1.3rem;
-  font-weight: 600;
+}
+
+.brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .brand-text {
@@ -1467,8 +1471,8 @@ input[type="checkbox"] {
 .mega-logo {
   width: min(100%, 320px);
   height: auto;
-  color: var(--accent);
-  filter: drop-shadow(0 0 0 rgba(0,0,0,0));
+  display: block;
+  border-radius: 6px;
 }
 
 .mega-caption {
@@ -2246,4 +2250,50 @@ input[type="checkbox"] {
   .landing-cta { padding: 22px; }
   .landing-cta .hero-actions { width: 100%; }
   .landing-cta .hero-actions .btn { width: 100%; }
+}
+
+/* ---------------------------------------------------------------------------
+   Suivi des visites (admin)
+--------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.visit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.visit-table th,
+.visit-table td {
+  padding: 12px 10px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.visit-table th {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.visit-path {
+  word-break: break-word;
+  max-width: 280px;
+}
+
+.visit-ua {
+  color: var(--muted);
+  font-size: 0.78rem;
+  max-width: 320px;
+  word-break: break-word;
+}
+
+.visits-bars .bar-meta span {
+  min-width: 48px;
 }

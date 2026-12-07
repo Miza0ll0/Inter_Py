@@ -1,17 +1,16 @@
 {% extends 'quiz/base.html' %}
+{% load static %}
 
 {% block title %}Connexion — Quiz interactif{% endblock %}
-{% block meta_description %}Connectez-vous à Quiz interactif pour jouer en solo, lancer des duels et utiliser l'assistant IA.{% endblock %}
-{% block robots %}index, follow{% endblock %}
-{% block og_title %}Connexion — Quiz interactif{% endblock %}
-{% block og_description %}Connectez-vous à Quiz interactif pour jouer en solo, lancer des duels et utiliser l'assistant IA.{% endblock %}
 {% block body_class %}auth-page{% endblock %}
 
 {% block content %}
   <div class="auth-shell">
     <aside class="auth-visual">
       <a class="brand auth-brand" href="{% url 'quiz:login' %}">
-        <span class="brand-mark" aria-hidden="true">Q</span>
+        <span class="brand-mark" aria-hidden="true">
+          <img src="{% static 'quiz/logo.png' %}" alt="" width="40" height="40">
+        </span>
         <span class="brand-text">Quiz<span>Interactif</span></span>
       </a>
       <span class="eyebrow pill">Bon retour</span>

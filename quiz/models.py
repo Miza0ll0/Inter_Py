@@ -192,3 +192,35 @@ class OnlineDuelAnswer(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} — {self.duel.code} — {self.choice}"
+
+class VisitLog(models.Model):
+    """Trace une visite de page pour le suivi admin (IP, chemin, horodatage)."""
+
+    path = models.CharField("chemin", max_length=500)
+    method = models.CharField("méthode", max_length=10, default="GET")
+    status_code = models.PositiveSmallIntegerField("code statut", default=200)
+    ip_address = models.GenericIPAddressField("adresse IP", null=True, blank=True)
+    user_agent = models.CharField("navigateur", max_length=300, blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="utilisateur",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="visit_logs",
+    )
+    created_at = models.DateTimeField("date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "visite"
+        verbose_name_plural = "visites"
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=["-created_at"], name="quiz_visit_created_idx"),
+            models.Index(fields=["ip_address", "-created_at"], name="quiz_visit_ip_idx"),
+            models.Index(fields=["path", "-created_at"], name="quiz_visit_path_idx"),
+        ]
+
+    def __str__(self) -> str:
+        who = self.ip_address or "inconnu"
+        return f"{who} {self.path}"
