@@ -59,6 +59,9 @@ def visits_dashboard(request):
     top_pages = list(
         last_30.values("path").annotate(count=Count("id")).order_by("-count", "path")[:10]
     )
+    top_max = max((row["count"] for row in top_pages), default=0)
+    for row in top_pages:
+        row["percent"] = int((row["count"] / top_max) * 100) if top_max else 0
 
     # Dernières visites détaillées (pour vérification d'une IP précise).
     latest = list(recent_qs.select_related("user")[:200])

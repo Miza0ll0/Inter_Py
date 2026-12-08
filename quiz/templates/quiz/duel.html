@@ -1,80 +1,84 @@
 {% extends 'quiz/base.html' %}
 {% load static %}
 
-{% block title %}Duel — Quiz interactif{% endblock %}
+{% block title %}Duel local — Quiz interactif{% endblock %}
 
 {% block content %}
-  <section class="panel">
-    {% if finished %}
-      <h2>Duel terminé !</h2>
+  <div class="container">
+    <section class="panel">
+      {% if finished %}
+        <span class="eyebrow">Duel local</span>
+        <h2>Duel terminé</h2>
 
-      <div class="scores scores-final">
-        <div class="score-item">
-          <p class="score-name">{{ players.p1 }}</p>
-          <strong>{{ result.p1 }}/{{ result.total }}</strong>
-          <div class="muted">{{ result.p1_pct }} %</div>
+        <div class="scores scores-final">
+          <div class="score-item">
+            <p class="score-name">{{ players.p1 }}</p>
+            <strong>{{ result.p1 }}/{{ result.total }}</strong>
+            <div class="muted">{{ result.p1_pct }} %</div>
+          </div>
+
+          <div class="score-verdict">
+            {% if result.p1 > result.p2 %}
+              <p class="win">{{ players.p1 }} gagne !</p>
+            {% elif result.p2 > result.p1 %}
+              <p class="win">{{ players.p2 }} gagne !</p>
+            {% else %}
+              <p class="muted">Égalité !</p>
+            {% endif %}
+          </div>
+
+          <div class="score-item">
+            <p class="score-name">{{ players.p2 }}</p>
+            <strong>{{ result.p2 }}/{{ result.total }}</strong>
+            <div class="muted">{{ result.p2_pct }} %</div>
+          </div>
         </div>
 
-        <div class="score-verdict">
-          {% if result.p1 > result.p2 %}
-            <p class="win">{{ players.p1 }} gagne !</p>
-          {% elif result.p2 > result.p1 %}
-            <p class="win">{{ players.p2 }} gagne !</p>
-          {% else %}
-            <p class="muted">Égalité !</p>
-          {% endif %}
+        <div class="actions">
+          <a class="button-link" href="{% url 'quiz:index' %}">Retour à l’accueil</a>
         </div>
 
-        <div class="score-item">
-          <p class="score-name">{{ players.p2 }}</p>
-          <strong>{{ result.p2 }}/{{ result.total }}</strong>
-          <div class="muted">{{ result.p2_pct }} %</div>
-        </div>
-      </div>
+      {% else %}
+        <span class="eyebrow">Duel local</span>
+        <h2>Question {{ index }} / {{ total }}</h2>
+        {% include 'quiz/partials/_progress.html' %}
+        {% include 'quiz/partials/_timer.html' %}
 
-      <div class="actions">
-        <a class="button-link" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
-      </div>
-
-    {% else %}
-      <h2>Duel — Question {{ index }} / {{ total }}</h2>
-      {% include 'quiz/partials/_progress.html' %}
-      {% include 'quiz/partials/_timer.html' %}
-
-      <div class="turn-banner">
-        <p class="muted">Tour actuel</p>
-        <p class="turn-player">{{ current_player }}</p>
-      </div>
-
-      <form method="post" id="duel-form" data-quiz-form>
-        {% csrf_token %}
-        <input type="hidden" name="turn_token" value="{{ turn_token }}">
-        <p class="question">{{ question.text }}</p>
-
-        <div class="choices">
-          {% for key, label in question.choices %}
-            <label class="choice-item">
-              <input type="radio" name="choice" value="{{ key }}" required>
-              <span>{{ label }}</span>
-            </label>
-          {% endfor %}
+        <div class="turn-banner">
+          <p class="muted">Tour actuel</p>
+          <p class="turn-player">{{ current_player }}</p>
         </div>
 
-        <button type="submit" data-submit>Valider la réponse</button>
-      </form>
+        <form method="post" id="duel-form" data-quiz-form>
+          {% csrf_token %}
+          <input type="hidden" name="turn_token" value="{{ turn_token }}">
+          <p class="question">{{ question.text }}</p>
 
-      <div class="scores">
-        <div class="score-item">
-          <p class="score-name">{{ players.p1 }}</p>
-          <strong>{{ scores.p1 }}/{{ total }}</strong>
+          <div class="choices">
+            {% for key, label in question.choices %}
+              <label class="choice-item">
+                <input type="radio" name="choice" value="{{ key }}" required>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary" data-submit>Valider la réponse</button>
+        </form>
+
+        <div class="scores">
+          <div class="score-item">
+            <p class="score-name">{{ players.p1 }}</p>
+            <strong>{{ scores.p1 }}/{{ total }}</strong>
+          </div>
+          <div class="score-item">
+            <p class="score-name">{{ players.p2 }}</p>
+            <strong>{{ scores.p2 }}/{{ total }}</strong>
+          </div>
         </div>
-        <div class="score-item">
-          <p class="score-name">{{ players.p2 }}</p>
-          <strong>{{ scores.p2 }}/{{ total }}</strong>
-        </div>
-      </div>
-    {% endif %}
-  </section>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}
 
 {% block scripts %}

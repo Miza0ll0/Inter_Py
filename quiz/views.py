@@ -61,6 +61,7 @@ def _dashboard_stats(user) -> dict:
             "label": row["theme"] or "Sans thème",
             "count": row["total"],
             "bar_percent": round(row["total"] * 100 / max_count, 1) if max_count else 0,
+            "percent": round(row["total"] * 100 / total, 1) if total else 0,
         }
         for row in top_rows
     ]
@@ -72,6 +73,7 @@ def _dashboard_stats(user) -> dict:
                 "label": "Autres",
                 "count": rest,
                 "bar_percent": round(rest * 100 / max_count, 1) if max_count else 0,
+                "percent": round(rest * 100 / total, 1) if total else 0,
             }
         )
 

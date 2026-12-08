@@ -4,102 +4,108 @@
 {% block title %}Quiz solo — Quiz interactif{% endblock %}
 
 {% block content %}
-  <section class="panel">
-    {% if finished %}
-      <h2>Round terminé !</h2>
-      <div class="result">
-        <p>Score final</p>
-        <div class="percentage">{{ result.score }}/{{ result.total }}</div>
-        <p>{{ result.percentage }} % de réussite</p>
-      </div>
-      <div class="actions">
-        <a class="button-link" href="{% url 'quiz:index' %}">Retour à l'accueil</a>
-      </div>
-
-    {% elif feedback %}
-      <h2>Question {{ index }} / {{ total }}</h2>
-      {% include 'quiz/partials/_progress.html' %}
-
-      <p class="question">{{ question.text }}</p>
-
-      <div class="feedback {% if feedback.is_correct %}correct{% else %}incorrect{% endif %}">
-        <div class="feedback-label">
-          {% if feedback.is_correct %}Bonne réponse !{% else %}Mauvaise réponse{% endif %}
+  <div class="container">
+    <section class="panel">
+      {% if finished %}
+        <span class="eyebrow">Mode solo</span>
+        <h2>Round terminé !</h2>
+        <div class="result">
+          <p class="muted">Votre score final</p>
+          <div class="percentage">{{ result.score }}/{{ result.total }}</div>
+          <p>{{ result.percentage }} % de réussite</p>
         </div>
-        <div class="correct-answer">
-          <strong>Réponse correcte :</strong> {{ feedback.correct_label }}
+        <div class="actions">
+          <a class="button-link" href="{% url 'quiz:index' %}">Retour à l’accueil</a>
+          <a class="btn btn-ghost" href="{% url 'quiz:ai_home' %}">Réviser avec l'IA</a>
         </div>
-        {% if feedback.explanation %}
-          <div class="explanation">
-            <strong>Explication :</strong> {{ feedback.explanation }}
-          </div>
-        {% endif %}
-      </div>
 
-      {% if ai_enabled %}
-        {% if feedback.ai_explanation %}
-          <div class="explanation ai-explanation">
-            <strong>
-              {% if feedback.ai_mode == 'deep' %}Approfondissement de l'IA{% else %}Explication de l'IA{% endif %} :
-            </strong><br>{{ feedback.ai_explanation|linebreaksbr }}
-          </div>
-        {% else %}
-          <form method="post" action="{% url 'quiz:ai_explain' %}" class="ai-action-form">
-            {% csrf_token %}
-            <input type="hidden" name="question_id" value="{{ question.id }}">
-            <input type="hidden" name="mode" value="{% if feedback.is_correct %}explain{% else %}deep{% endif %}">
-            <button type="submit" class="button-secondary">
-              {% if feedback.is_correct %}
-                Approfondir avec l'IA
-              {% else %}
-                Rechercher la bonne réponse avec l'IA
-              {% endif %}
-            </button>
-          </form>
-        {% endif %}
-      {% endif %}
+      {% elif feedback %}
+        <span class="eyebrow">Mode solo</span>
+        <h2>Question {{ index }} / {{ total }}</h2>
+        {% include 'quiz/partials/_progress.html' %}
 
-      <form method="post" action="{% url 'quiz:quiz_round_next' %}">
-        {% csrf_token %}
-        <button type="submit">Question suivante</button>
-      </form>
-
-    {% else %}
-      <h2>Question {{ index }} / {{ total }}</h2>
-      {% include 'quiz/partials/_progress.html' %}
-      {% include 'quiz/partials/_timer.html' %}
-
-      {% if hint %}
-        <div class="ai-hint">
-          <strong>Indice de l'IA :</strong> {{ hint|linebreaksbr }}
-        </div>
-      {% endif %}
-
-      {% if ai_enabled %}
-        <form method="post" action="{% url 'quiz:ai_hint' %}" class="ai-action-form">
-          {% csrf_token %}
-          <input type="hidden" name="question_id" value="{{ question.id }}">
-          <button type="submit" class="button-secondary">Demander un indice à l'IA</button>
-        </form>
-      {% endif %}
-
-      <form method="post" id="quiz-form" data-quiz-form>
-        {% csrf_token %}
         <p class="question">{{ question.text }}</p>
 
-        <div class="choices">
-          {% for key, label in question.choices %}
-            <label class="choice-item">
-              <input type="radio" name="choice" value="{{ key }}" required>
-              <span>{{ label }}</span>
-            </label>
-          {% endfor %}
+        <div class="feedback {% if feedback.is_correct %}correct{% else %}incorrect{% endif %}">
+          <div class="feedback-label">
+            {% if feedback.is_correct %}Bonne réponse !{% else %}Mauvaise réponse{% endif %}
+          </div>
+          <div class="correct-answer">
+            <strong>Réponse correcte :</strong> {{ feedback.correct_label }}
+          </div>
+          {% if feedback.explanation %}
+            <div class="explanation">
+              <strong>Explication :</strong> {{ feedback.explanation }}
+            </div>
+          {% endif %}
         </div>
 
-        <button type="submit" data-submit>Valider la réponse</button>
-      </form>
-    {% endif %}
-  </section>
+        {% if ai_enabled %}
+          {% if feedback.ai_explanation %}
+            <div class="explanation ai-explanation">
+              <strong>
+                {% if feedback.ai_mode == 'deep' %}Approfondissement de l'IA{% else %}Explication de l'IA{% endif %} :
+              </strong><br>{{ feedback.ai_explanation|linebreaksbr }}
+            </div>
+          {% else %}
+            <form method="post" action="{% url 'quiz:ai_explain' %}" class="ai-action-form">
+              {% csrf_token %}
+              <input type="hidden" name="question_id" value="{{ question.id }}">
+              <input type="hidden" name="mode" value="{% if feedback.is_correct %}explain{% else %}deep{% endif %}">
+              <button type="submit" class="button-secondary">
+                {% if feedback.is_correct %}
+                  Approfondir avec l'IA
+                {% else %}
+                  Rechercher la bonne réponse avec l'IA
+                {% endif %}
+              </button>
+            </form>
+          {% endif %}
+        {% endif %}
+
+        <form method="post" action="{% url 'quiz:quiz_round_next' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Question suivante</button>
+        </form>
+
+      {% else %}
+        <span class="eyebrow">Mode solo</span>
+        <h2>Question {{ index }} / {{ total }}</h2>
+        {% include 'quiz/partials/_progress.html' %}
+        {% include 'quiz/partials/_timer.html' %}
+
+        {% if hint %}
+          <div class="ai-hint">
+            <strong>Indice de l'IA :</strong> {{ hint|linebreaksbr }}
+          </div>
+        {% endif %}
+
+        {% if ai_enabled %}
+          <form method="post" action="{% url 'quiz:ai_hint' %}" class="ai-action-form">
+            {% csrf_token %}
+            <input type="hidden" name="question_id" value="{{ question.id }}">
+            <button type="submit" class="button-secondary">Demander un indice à l'IA</button>
+          </form>
+        {% endif %}
+
+        <form method="post" id="quiz-form" data-quiz-form>
+          {% csrf_token %}
+          <p class="question">{{ question.text }}</p>
+
+          <div class="choices">
+            {% for key, label in question.choices %}
+              <label class="choice-item">
+                <input type="radio" name="choice" value="{{ key }}" required>
+                <span>{{ label }}</span>
+              </label>
+            {% endfor %}
+          </div>
+
+          <button type="submit" class="btn btn-primary" data-submit>Valider la réponse</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
 {% endblock %}
 
 {% block scripts %}

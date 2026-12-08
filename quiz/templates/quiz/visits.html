@@ -4,15 +4,15 @@
 
 {% block content %}
   <div class="container">
-        <section class="section-head reveal">
+    <section class="section-head reveal">
       <div>
         <span class="eyebrow">Administration</span>
         <h1>Suivi des visites</h1>
-        <p class="muted">Journal r?serv? ? l'administrateur. Les adresses IP et navigateurs sont affich?s ici pour v?rifier les visites r?elles.</p>
+        <p class="muted">Journal réservé à l’administrateur. Les adresses IP, pages visitées et dates permettent de vérifier les visites réelles.</p>
       </div>
       <div class="section-actions">
-        <a class="btn btn-ghost" href="{% url 'quiz:export_data' %}">Exporter les donn?es (JSON)</a>
-        <a class="btn btn-primary" href="{% url 'quiz:import_data' %}">Importer des donn?es</a>
+        <a class="btn btn-ghost" href="{% url 'quiz:export_data' %}">Exporter les données (JSON)</a>
+        <a class="btn btn-primary" href="{% url 'quiz:import_data' %}">Importer des données</a>
       </div>
     </section>
 
@@ -81,7 +81,7 @@
                 <strong>{{ row.count }}</strong>
               </div>
               <div class="bar-track" aria-hidden="true">
-                <span class="bar-fill" style="width: {% widthratio row.count visits_30 100 %}%"></span>
+                <span class="bar-fill" style="width: {{ row.percent }}%"></span>
               </div>
             </li>
           {% empty %}

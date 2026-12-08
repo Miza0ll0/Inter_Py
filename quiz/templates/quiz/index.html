@@ -71,7 +71,7 @@
             <li>
               <div class="bar-meta">
                 <span>{{ row.label }}</span>
-                <strong>{{ row.count }}</strong>
+                <strong>{{ row.count }} <small class="muted">({{ row.percent }}%)</small></strong>
               </div>
               <div class="bar-track" aria-hidden="true">
                 <span class="bar-fill" style="width: {{ row.bar_percent }}%"></span>
