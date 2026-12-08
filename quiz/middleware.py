@@ -3,7 +3,7 @@ from __future__ import annotations
 from .models import VisitLog
 
 # Chemins ignorés pour éviter de polluer le journal avec des assets.
-_IGNORED_PREFIXES = ("/static/", "/media/", "/favicon.ico", "/healthz/")
+_IGNORED_PREFIXES = ("/static/", "/media/", "/favicon.ico", "/healthz/", "/connexion/")
 
 
 def _client_ip(request) -> str | None:

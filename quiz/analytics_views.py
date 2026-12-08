@@ -1,7 +1,8 @@
 ﻿from __future__ import annotations
 
+import csv
 import tempfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import StringIO
 from pathlib import Path
 
@@ -76,6 +77,102 @@ def visits_dashboard(request):
         "latest_visits": latest,
     }
     return render(request, "quiz/visits.html", context)
+
+
+@staff_member_required
+@require_GET
+def export_visits(request):
+    """Exporte le journal des visites en CSV (réservé à l'administration)."""
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    filename = f"visites_{timezone.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.write("\ufeff")  # BOM UTF-8 pour Excel
+
+    writer = csv.writer(response)
+    writer.writerow(["Date", "IP", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"])
+    for visit in VisitLog.objects.select_related("user").order_by("-created_at"):
+        writer.writerow([
+            timezone.localtime(visit.created_at).strftime("%d/%m/%Y %H:%M:%S"),
+            visit.ip_address or "",
+            visit.path,
+            visit.method,
+            visit.status_code,
+            visit.user.username if visit.user_id else "Anonyme",
+            visit.user_agent,
+        ])
+    return response
+
+
+@staff_member_required
+@require_http_methods(["GET", "POST"])
+def import_visits(request):
+    """Importe un journal de visites CSV exporté depuis cette page."""
+    if request.method == "GET":
+        return render(request, "quiz/import_visits.html")
+
+    upload = request.FILES.get("visits_file")
+    if not upload:
+        messages.error(request, "Veuillez sélectionner un fichier CSV à importer.")
+        return redirect("quiz:import_visits")
+
+    if not upload.name.lower().endswith(".csv"):
+        messages.error(request, "Le fichier doit être au format .csv.")
+        return redirect("quiz:import_visits")
+
+    try:
+        raw = upload.read().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        messages.error(request, "Fichier illisible : encodage UTF-8 attendu.")
+        return redirect("quiz:import_visits")
+
+    reader = csv.DictReader(StringIO(raw))
+    required = {"Date", "IP", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"}
+    headers = set(reader.fieldnames or [])
+    if not required.issubset(headers):
+        messages.error(
+            request,
+            "Format CSV invalide. Utilisez un fichier exporté depuis la page Visites.",
+        )
+        return redirect("quiz:import_visits")
+
+    created = 0
+    skipped = 0
+    for row in reader:
+        path = (row.get("Chemin") or "").strip()
+        if not path:
+            skipped += 1
+            continue
+        created_at = timezone.now()
+        date_raw = (row.get("Date") or "").strip()
+        for fmt in ("%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S%z"):
+            try:
+                dt = datetime.strptime(date_raw, fmt)
+                created_at = timezone.make_aware(dt) if timezone.is_naive(dt) else dt
+                break
+            except ValueError:
+                continue
+        method = ((row.get("Méthode") or "GET").strip().upper()[:10]) or "GET"
+        try:
+            status_code = int((row.get("Statut") or "200").strip())
+        except ValueError:
+            status_code = 200
+        obj = VisitLog(
+            ip_address=((row.get("IP") or "").strip() or None),
+            path=path[:500],
+            method=method,
+            status_code=status_code,
+            user=None,
+            user_agent=(row.get("Navigateur") or "").strip(),
+        )
+        obj.save()
+        VisitLog.objects.filter(pk=obj.pk).update(created_at=created_at)
+        created += 1
+
+    if created:
+        messages.success(request, f"{created} visite(s) importée(s)." + (f" {skipped} ligne(s) ignorée(s)." if skipped else ""))
+    else:
+        messages.warning(request, "Aucune visite importée. Vérifiez le contenu du fichier.")
+    return redirect("quiz:visits_dashboard")
 
 
 @staff_member_required

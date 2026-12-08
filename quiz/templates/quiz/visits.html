@@ -8,11 +8,11 @@
       <div>
         <span class="eyebrow">Administration</span>
         <h1>Suivi des visites</h1>
-        <p class="muted">Journal réservé à l’administrateur. Les adresses IP, pages visitées et dates permettent de vérifier les visites réelles.</p>
+        <p class="muted">Consultez les visites réelles du site : adresse IP, page visitée, date et navigateur.</p>
       </div>
       <div class="section-actions">
-        <a class="btn btn-ghost" href="{% url 'quiz:export_data' %}">Exporter les données (JSON)</a>
-        <a class="btn btn-primary" href="{% url 'quiz:import_data' %}">Importer des données</a>
+        <a class="btn btn-primary" href="{% url 'quiz:export_visits' %}">Exporter les visites (CSV)</a>
+        <a class="btn btn-ghost" href="{% url 'quiz:import_visits' %}">Importer des visites</a>
       </div>
     </section>
 
@@ -52,6 +52,7 @@
         <div class="chart-head">
           <span class="eyebrow">Trafic</span>
           <h2>Visites par jour</h2>
+          <p class="muted">Volume quotidien sur les 30 derniers jours.</p>
         </div>
         <ul class="bar-chart visits-bars" aria-label="Graphique des visites par jour">
           {% for row in day_rows %}
@@ -71,7 +72,8 @@
       <article class="chart-card">
         <div class="chart-head">
           <span class="eyebrow">Pages</span>
-          <h2>Pages les plus visitées (30 jours)</h2>
+          <h2>Pages les plus visitées</h2>
+          <p class="muted">Top des chemins consultés sur les 30 derniers jours.</p>
         </div>
         <ul class="bar-chart" aria-label="Pages les plus visitées">
           {% for row in top_pages %}
@@ -96,7 +98,7 @@
         <div>
           <span class="eyebrow">Journal</span>
           <h2>Dernières visites</h2>
-          <p class="muted">Les 200 dernières visites. Utilisez la recherche du navigateur (Ctrl+F) pour retrouver une IP.</p>
+          <p class="muted">Les 200 dernières visites enregistrées. Utilisez Ctrl+F pour rechercher une IP.</p>
         </div>
       </div>
       <div class="table-wrap">
@@ -126,6 +128,20 @@
             {% endfor %}
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="panel reveal" style="margin-top: 24px;">
+      <div class="section-head" style="margin-bottom: 0;">
+        <div>
+          <span class="eyebrow">Sauvegarde</span>
+          <h2>Base de données</h2>
+          <p class="muted">Sauvegarde complète de la base (JSON), utile pour la migration vers Aiven.</p>
+        </div>
+        <div class="section-actions">
+          <a class="btn btn-ghost" href="{% url 'quiz:export_data' %}">Exporter la base (JSON)</a>
+          <a class="btn btn-ghost" href="{% url 'quiz:import_data' %}">Importer une base (JSON)</a>
+        </div>
       </div>
     </section>
   </div>

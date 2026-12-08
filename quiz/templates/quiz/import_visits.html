@@ -1,0 +1,43 @@
+{% extends 'quiz/base.html' %}
+
+{% block title %}Importer des visites — Quiz interactif{% endblock %}
+
+{% block content %}
+  <div class="container">
+    <section class="section-head reveal">
+      <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Importer des visites</h1>
+        <p class="muted">Importez un fichier CSV exporté depuis la page « Suivi des visites ».</p>
+      </div>
+      <div class="section-actions">
+        <a class="btn btn-ghost" href="{% url 'quiz:visits_dashboard' %}">Retour aux visites</a>
+      </div>
+    </section>
+
+    <section class="panel reveal">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Fichier CSV</span>
+          <h2>Importer un journal de visites</h2>
+          <p class="muted">Le fichier doit contenir les colonnes : Date, IP, Chemin, Méthode, Statut, Utilisateur, Navigateur.</p>
+        </div>
+      </div>
+
+      <form method="post" enctype="multipart/form-data" class="form-stack">
+        {% csrf_token %}
+        <label class="field">
+          <span class="field-label">Fichier CSV</span>
+          <input type="file" name="visits_file" accept=".csv,text/csv" required>
+        </label>
+
+        <p class="muted">Conseil : exportez d’abord vos visites actuelles pour avoir un modèle de fichier compatible.</p>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Importer les visites</button>
+          <a class="btn btn-ghost" href="{% url 'quiz:export_visits' %}">Exporter les visites actuelles</a>
+        </div>
+      </form>
+    </section>
+  </div>
+{% endblock %}
