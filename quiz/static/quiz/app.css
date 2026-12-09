@@ -2260,6 +2260,21 @@ input[type="checkbox"] {
   -webkit-overflow-scrolling: touch;
 }
 
+.table-wrap-scroll {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.table-wrap-scroll .visit-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+
 .visit-table {
   width: 100%;
   border-collapse: collapse;

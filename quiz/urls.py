@@ -58,6 +58,7 @@ urlpatterns = [
     path("admin-visites/export/", analytics_views.export_data, name="export_data"),
     path("admin-visites/export-visites/", analytics_views.export_visits, name="export_visits"),
     path("admin-visites/import-visites/", analytics_views.import_visits, name="import_visits"),
+    path("admin-visites/vider/", analytics_views.clear_visits, name="clear_visits"),
     path("admin-visites/import/", analytics_views.import_data, name="import_data"),
 
     # Zone administrateur « incognito » (les vues exigent is_staff).

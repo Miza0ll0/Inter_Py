@@ -98,10 +98,10 @@
         <div>
           <span class="eyebrow">Journal</span>
           <h2>Dernières visites</h2>
-          <p class="muted">Les 200 dernières visites enregistrées. Utilisez Ctrl+F pour rechercher une IP.</p>
+          <p class="muted">Les 100 dernières visites enregistrées. Le tableau défile pour rester lisible.</p>
         </div>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap table-wrap-scroll">
         <table class="visit-table">
           <thead>
             <tr>
@@ -129,6 +129,26 @@
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section class="panel reveal" style="margin-top: 24px;">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Maintenance</span>
+          <h2>Réinitialiser les visites</h2>
+          <p class="muted">Supprime tout le journal des visites. Exportez d’abord si vous voulez garder une copie.</p>
+        </div>
+      </div>
+      <form method="post" action="{% url 'quiz:clear_visits' %}" class="form-stack" style="max-width: 420px;">
+        {% csrf_token %}
+        <label class="field">
+          <span class="field-label">Confirmation</span>
+          <input type="text" name="confirm_clear" placeholder="Tapez VIDER pour confirmer">
+        </label>
+        <div class="form-actions">
+          <button class="btn button-danger" type="submit">Vider le journal des visites</button>
+        </div>
+      </form>
     </section>
 
     <section class="panel reveal" style="margin-top: 24px;">

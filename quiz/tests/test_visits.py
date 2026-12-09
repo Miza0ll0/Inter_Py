@@ -117,3 +117,26 @@ class VisitsDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertFalse(VisitLog.objects.filter(path="/presentation/").exists())
         self.assertContains(response, "format .csv")
+
+    def test_clear_visits_requires_confirmation(self):
+        self.client.force_login(self.staff)
+        VisitLog.objects.create(path="/presentation/", ip_address="203.0.113.1", method="GET")
+
+        response = self.client.post(reverse("quiz:clear_visits"), {"confirm_clear": "NON"}, follow=True)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(VisitLog.objects.filter(ip_address="203.0.113.1").exists())
+        self.assertContains(response, "Confirmation invalide")
+
+    def test_clear_visits_deletes_all(self):
+        self.client.force_login(self.staff)
+        VisitLog.objects.create(path="/presentation/", ip_address="203.0.113.1", method="GET")
+        VisitLog.objects.create(path="/inscription/", ip_address="203.0.113.2", method="GET")
+
+        response = self.client.post(reverse("quiz:clear_visits"), {"confirm_clear": "VIDER"}, follow=True)
+
+        self.assertEqual(response.status_code, 200)
+        # Les visites précédentes sont supprimées ; la page de dashboard peut créer une nouvelle visite GET.
+        self.assertFalse(VisitLog.objects.filter(ip_address="203.0.113.1").exists())
+        self.assertFalse(VisitLog.objects.filter(ip_address="203.0.113.2").exists())
+        self.assertContains(response, "Journal des visites réinitialisé")

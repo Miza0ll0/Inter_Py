@@ -65,7 +65,7 @@ def visits_dashboard(request):
         row["percent"] = int((row["count"] / top_max) * 100) if top_max else 0
 
     # Dernières visites détaillées (pour vérification d'une IP précise).
-    latest = list(recent_qs.select_related("user")[:200])
+    latest = list(recent_qs.select_related("user")[:100])
 
     context = {
         "total_visits": total_visits,
@@ -77,6 +77,20 @@ def visits_dashboard(request):
         "latest_visits": latest,
     }
     return render(request, "quiz/visits.html", context)
+
+
+@staff_member_required
+@require_http_methods(["POST"])
+def clear_visits(request):
+    """Supprime tout le journal des visites (action admin confirmée)."""
+    confirm = (request.POST.get("confirm_clear") or "").strip()
+    if confirm != "VIDER":
+        messages.error(request, "Confirmation invalide. Tapez VIDER pour supprimer les visites.")
+        return redirect("quiz:visits_dashboard")
+
+    deleted, _ = VisitLog.objects.all().delete()
+    messages.success(request, f"Journal des visites réinitialisé ({deleted} entrée(s) supprimée(s)).")
+    return redirect("quiz:visits_dashboard")
 
 
 @staff_member_required
