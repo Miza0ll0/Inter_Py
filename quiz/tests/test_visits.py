@@ -123,7 +123,7 @@ class VisitsDashboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("text/csv", response["Content-Type"])
         content = response.content.decode("utf-8-sig")
-        self.assertIn("Date,IP,Chemin,Méthode,Statut,Utilisateur,Navigateur", content)
+        self.assertIn("Date,IP publique,IP locale,Chemin,Méthode,Statut,Utilisateur,Navigateur", content)
         self.assertIn("203.0.113.9", content)
         self.assertIn("/presentation/", content)
 
@@ -181,3 +181,29 @@ class VisitsDashboardTests(TestCase):
         self.assertFalse(VisitLog.objects.filter(ip_address="203.0.113.1").exists())
         self.assertFalse(VisitLog.objects.filter(ip_address="203.0.113.2").exists())
         self.assertContains(response, "Journal des visites réinitialisé")
+
+    def test_report_local_ip_updates_recent_visit(self):
+        VisitLog.objects.create(path="/presentation/", ip_address="203.0.113.10", method="GET")
+
+        response = self.client.post(
+            reverse("quiz:report_local_ip"),
+            data={"local_ip": "10.116.120.79"},
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        visit = VisitLog.objects.get()
+        self.assertEqual(visit.local_ip, "10.116.120.79")
+
+    def test_report_local_ip_rejects_public_ip(self):
+        VisitLog.objects.create(path="/presentation/", ip_address="203.0.113.10", method="GET")
+
+        response = self.client.post(
+            reverse("quiz:report_local_ip"),
+            data={"local_ip": "8.8.8.8"},
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+        )
+
+        self.assertEqual(response.status_code, 400)
+        visit = VisitLog.objects.get()
+        self.assertIsNone(visit.local_ip)

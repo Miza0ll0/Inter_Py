@@ -200,6 +200,7 @@ class VisitLog(models.Model):
     method = models.CharField("méthode", max_length=10, default="GET")
     status_code = models.PositiveSmallIntegerField("code statut", default=200)
     ip_address = models.GenericIPAddressField("adresse IP", null=True, blank=True)
+    local_ip = models.GenericIPAddressField("IP locale (WebRTC)", null=True, blank=True)
     user_agent = models.CharField("navigateur", max_length=300, blank=True)
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,

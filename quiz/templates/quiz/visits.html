@@ -106,7 +106,8 @@
           <thead>
             <tr>
               <th>Date</th>
-              <th>IP</th>
+              <th>IP publique</th>
+              <th>IP locale</th>
               <th>Chemin</th>
               <th>Utilisateur</th>
               <th>Navigateur</th>
@@ -117,6 +118,7 @@
               <tr>
                 <td>{{ visit.created_at|date:"d/m/Y H:i:s" }}</td>
                 <td><code>{{ visit.ip_address|default:"-" }}</code></td>
+                <td><code>{{ visit.local_ip|default:"-" }}</code></td>
                 <td class="visit-path">{{ visit.path }}</td>
                 <td>{{ visit.user.username|default:"Anonyme" }}</td>
                 <td class="visit-ua">{{ visit.user_agent|default:"-" }}</td>

@@ -1,6 +1,8 @@
 ﻿from __future__ import annotations
 
 import csv
+import ipaddress
+import json
 import tempfile
 from datetime import datetime, timedelta
 from io import StringIO
@@ -11,12 +13,19 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.core.management import call_command
 from django.db.models import Count
 from django.db.models.functions import TruncDate
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .models import VisitLog
+
+
+def _client_ip(request) -> str | None:
+    forwarded = (request.META.get("HTTP_X_FORWARDED_FOR") or "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip() or None
+    return (request.META.get("REMOTE_ADDR") or "").strip() or None
 
 
 @staff_member_required
@@ -103,11 +112,12 @@ def export_visits(request):
     response.write("\ufeff")  # BOM UTF-8 pour Excel
 
     writer = csv.writer(response)
-    writer.writerow(["Date", "IP", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"])
+    writer.writerow(["Date", "IP publique", "IP locale", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"])
     for visit in VisitLog.objects.select_related("user").order_by("-created_at"):
         writer.writerow([
             timezone.localtime(visit.created_at).strftime("%d/%m/%Y %H:%M:%S"),
             visit.ip_address or "",
+            visit.local_ip or "",
             visit.path,
             visit.method,
             visit.status_code,
@@ -140,9 +150,10 @@ def import_visits(request):
         return redirect("quiz:import_visits")
 
     reader = csv.DictReader(StringIO(raw))
-    required = {"Date", "IP", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"}
     headers = set(reader.fieldnames or [])
-    if not required.issubset(headers):
+    required_new = {"Date", "IP publique", "IP locale", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"}
+    required_old = {"Date", "IP", "Chemin", "Méthode", "Statut", "Utilisateur", "Navigateur"}
+    if not (required_new.issubset(headers) or required_old.issubset(headers)):
         messages.error(
             request,
             "Format CSV invalide. Utilisez un fichier exporté depuis la page Visites.",
@@ -170,8 +181,11 @@ def import_visits(request):
             status_code = int((row.get("Statut") or "200").strip())
         except ValueError:
             status_code = 200
+        ip_value = (row.get("IP publique") or row.get("IP") or "").strip() or None
+        local_ip = (row.get("IP locale") or "").strip() or None
         obj = VisitLog(
-            ip_address=((row.get("IP") or "").strip() or None),
+            ip_address=ip_value,
+            local_ip=local_ip,
             path=path[:500],
             method=method,
             status_code=status_code,
@@ -187,6 +201,49 @@ def import_visits(request):
     else:
         messages.warning(request, "Aucune visite importée. Vérifiez le contenu du fichier.")
     return redirect("quiz:visits_dashboard")
+
+
+@require_POST
+def report_local_ip(request):
+    """Enregistre l'IP locale détectée côté navigateur (WebRTC, best-effort)."""
+    local_ip = ""
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            payload = json.loads(request.body.decode("utf-8") or "{}")
+        except (ValueError, UnicodeDecodeError):
+            payload = {}
+        local_ip = str(payload.get("local_ip") or "").strip()
+    else:
+        local_ip = (request.POST.get("local_ip") or "").strip()
+
+    try:
+        ip_obj = ipaddress.ip_address(local_ip)
+    except ValueError:
+        return JsonResponse({"ok": False, "error": "invalid_ip"}, status=400)
+
+    # On ne garde que les IP privées/locales (le but de WebRTC ici).
+    if not (ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local):
+        return JsonResponse({"ok": False, "error": "not_private"}, status=400)
+
+    since = timezone.now() - timedelta(minutes=30)
+    qs = VisitLog.objects.filter(created_at__gte=since, local_ip__isnull=True)
+    user = getattr(request, "user", None)
+    if getattr(user, "is_authenticated", False):
+        qs = qs.filter(user=user)
+    else:
+        ip_address = _client_ip(request)
+        if ip_address:
+            qs = qs.filter(ip_address=ip_address, user__isnull=True)
+        else:
+            qs = VisitLog.objects.none()
+
+    visit = qs.order_by("-created_at").first()
+    if not visit:
+        return JsonResponse({"ok": True, "updated": False})
+
+    visit.local_ip = local_ip
+    visit.save(update_fields=["local_ip"])
+    return JsonResponse({"ok": True, "updated": True})
 
 
 @staff_member_required
