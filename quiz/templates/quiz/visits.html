@@ -20,7 +20,7 @@
       <article class="dash-stat">
         <span class="dash-stat-index" aria-hidden="true">01</span>
         <div>
-          <span class="dash-stat-label">Visites (30 jours)</span>
+          <span class="dash-stat-label">Visites uniques (30 jours)</span>
           <strong>{{ visits_30 }}</strong>
         </div>
       </article>
@@ -52,7 +52,7 @@
         <div class="chart-head">
           <span class="eyebrow">Trafic</span>
           <h2>Visites par jour</h2>
-          <p class="muted">Volume quotidien sur les 30 derniers jours.</p>
+          <p class="muted">Visiteurs uniques par jour (une visite compt?e par p?riode de 30 minutes).</p>
         </div>
         <ul class="bar-chart visits-bars" aria-label="Graphique des visites par jour">
           {% for row in day_rows %}

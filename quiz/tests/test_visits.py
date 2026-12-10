@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from quiz.models import VisitLog
 
@@ -38,6 +39,44 @@ class VisitLogMiddlewareTests(TestCase):
         visit = VisitLog.objects.latest("created_at")
         self.assertEqual(visit.user, user)
         self.assertEqual(visit.path, reverse("quiz:index"))
+
+    def test_navigation_does_not_create_multiple_visits(self):
+        self.client.get(
+            reverse("quiz:presentation"),
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+            HTTP_USER_AGENT="TestBrowser/1.0",
+        )
+        self.client.get(
+            reverse("quiz:signup"),
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+            HTTP_USER_AGENT="TestBrowser/1.0",
+        )
+
+        self.assertEqual(VisitLog.objects.count(), 1)
+        self.assertEqual(VisitLog.objects.get().path, reverse("quiz:presentation"))
+
+    def test_new_visit_after_window(self):
+        self.client.get(
+            reverse("quiz:presentation"),
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+            HTTP_USER_AGENT="TestBrowser/1.0",
+        )
+        old = VisitLog.objects.get()
+        VisitLog.objects.filter(pk=old.pk).update(created_at=timezone.now() - timezone.timedelta(minutes=31))
+
+        self.client.get(
+            reverse("quiz:signup"),
+            HTTP_X_FORWARDED_FOR="203.0.113.10",
+            HTTP_USER_AGENT="TestBrowser/1.0",
+        )
+
+        self.assertEqual(VisitLog.objects.count(), 2)
+
+    def test_different_ips_are_counted_separately(self):
+        self.client.get(reverse("quiz:presentation"), HTTP_X_FORWARDED_FOR="203.0.113.10")
+        self.client.get(reverse("quiz:presentation"), HTTP_X_FORWARDED_FOR="203.0.113.11")
+
+        self.assertEqual(VisitLog.objects.count(), 2)
 
 
 class VisitsDashboardTests(TestCase):
@@ -104,8 +143,10 @@ class VisitsDashboardTests(TestCase):
         self.assertEqual(visit.status_code, 200)
         self.assertEqual(visit.user_agent, "TestBrowser")
         # la date importée doit être conservée
-        from django.utils import timezone
-        self.assertEqual(timezone.localtime(visit.created_at).strftime("%d/%m/%Y %H:%M:%S"), "08/12/2026 10:30:00")
+        self.assertEqual(
+            timezone.localtime(visit.created_at).strftime("%d/%m/%Y %H:%M:%S"),
+            "08/12/2026 10:30:00",
+        )
 
     def test_import_visits_rejects_non_csv(self):
         self.client.force_login(self.staff)
